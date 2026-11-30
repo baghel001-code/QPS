@@ -110,6 +110,7 @@ namespace Infrastructure.ServicesConfiguration
             services.AddSingleton<IAPICall>(provider => new APICallService(useProxyValue));
             // Register DapperHelper (add it to the DI container)
             services.AddSingleton<DapperHelper>();
+            services.AddSingleton<IImageCompressor, ImageCompressor>();   // shared upload image compressor (one decode limit for the whole app)
             //// Register APIService as IAPI
             services.AddScoped<IAPI, APIService>();
             // Register APIService as IAPI

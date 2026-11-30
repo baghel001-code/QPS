@@ -61,6 +61,7 @@ builder.Services.Configure<AppConfigurationSettings>(builder.Configuration.GetSe
 builder.Services.Configure<EmailServerSettings>(builder.Configuration.GetSection("EmailServerSettings"));
 builder.Services.Configure<EmailSchedulerOptions>(builder.Configuration.GetSection("EmailScheduler"));// injected as IOptions<EmailSchedulerOptions> options
 builder.Services.Configure<Domain.Entities.AppSettings.SapPoOptions>(builder.Configuration.GetSection(Domain.Entities.AppSettings.SapPoOptions.SectionName)); // N17: how the PO quantity is read from SAP
+builder.Services.Configure<Domain.Entities.AppSettings.ImageCompressionOptions>(builder.Configuration.GetSection(Domain.Entities.AppSettings.ImageCompressionOptions.SectionName)); // shared upload image compressor
 
 builder.Services.AddInfrastructure(useProxyValue, logFilePath ?? "", levelSwitch);
 builder.Services.AddDependencies();

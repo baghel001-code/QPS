@@ -6,13 +6,9 @@
 @using MudBlazor
 @using static Admin.Components.Pages.QPS.QpsDashboard
 @using Microsoft.AspNetCore.Components.Forms
-@using SixLabors.ImageSharp
-@using SixLabors.ImageSharp.Processing
-@using SixLabors.ImageSharp.Formats
-@using SixLabors.ImageSharp.Formats.Jpeg
-@using SixLabors.ImageSharp.Formats.Png
 @using System.IO;
 @inject IWebHostEnvironment Env
+@inject IImageCompressor ImageCompressor
 @inherits ComponentBase
 @inject IDialogService DialogService
 @inject INotifier<PpsRequestCreatedModel> PpsCreatedNotifier
@@ -407,84 +403,57 @@
 
     private async Task UploadFiles(IReadOnlyList<IBrowserFile> _files)
     {
-        if (_files.Count < 20)
+        const long maxReadBytes = 10 * 1024 * 1024;   // largest file read from the browser
+        const long maxStoredBytes = 3 * 1024 * 1024;  // largest file kept (after compression for images)
+        if (_files == null || _files.Count == 0) return;
+
+        Overlay?.Show();
+        try
         {
-            Overlay?.Show();
             foreach (var file in _files)
             {
-
-                var uploadsFolder = Path.Combine(Env.WebRootPath, "uploads");
-                if (!Directory.Exists(uploadsFolder))
-                    Directory.CreateDirectory(uploadsFolder);
-
-                var ext = Path.GetExtension(file.Name).ToLower();
-                var uniqueFileName = $"{Guid.NewGuid()}{ext}";
-                var filePath = Path.Combine(uploadsFolder, uniqueFileName);
-
-                if (ext == ".jpg" || ext == ".jpeg" || ext == ".png")
+                try
                 {
-                    // Log original size
-                    long originalSize = file.Size;
-                    // Console.WriteLine($"Original Size: {originalSize / 1024.0:F2} KB ({file.Name})");
-
-                    // Open image with ImageSharp
-                    using var stream = file.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024); // limit: 10 MB
-                    using var image = await Image.LoadAsync(stream);
-
-                    // ✅ Resize if too wide
-                    if (image.Width > 1024)
+                    if (ImageCompressor.IsCompressible(file.Name))
                     {
-                        var scale = 1024.0 / image.Width;
-                        var newHeight = (int)(image.Height * scale);
-                        image.Mutate(x => x.Resize(1024, newHeight));
+                        await using var stream = file.OpenReadStream(maxReadBytes);
+                        // shared compressor: pixel limit, EXIF rotation, metadata removal, resize, JPEG/PNG choice
+                        var compressed = await ImageCompressor.CompressAsync(stream, file.Name);
+                        if (!compressed.Success)
+                        {
+                            Snackbar.Add(compressed.Error!, Severity.Warning);
+                            continue;
+                        }
+                        if (compressed.Bytes.LongLength > maxStoredBytes)
+                        {
+                            largSizeFiles.Add(file.Name);
+                            continue;
+                        }
+                        files.Add(new InMemoryBrowserFile(compressed.Bytes, compressed.FileName, compressed.ContentType));
                     }
-
-                    using var outputStream = new MemoryStream();
-                    // ✅ Choose encoder based on format
-                    IImageEncoder encoder = ext switch
+                    else if (file.Size <= maxStoredBytes)
                     {
-                        ".jpg" or ".jpeg" => new JpegEncoder { Quality = 80 }, // compress jpeg
-                        ".png" => new PngEncoder { CompressionLevel = PngCompressionLevel.Level6 }, // compress png
-                        _ => new JpegEncoder { Quality = 80 } // default
-                    };
-
-                    await image.SaveAsync(outputStream, encoder);
-                    // await image.SaveAsync(filePath, encoder);
-                    long compressedSize = outputStream.Length;
-                    // Console.WriteLine($"Compressed Size: {compressedSize / 1024.0:F2} KB ({file.Name})");
-
-                    if (compressedSize <= (3 * 1024 * 1024))
-                    {
-                        // You can now save outputStream.ToArray() to DB or file system
-                        //File.WriteAllBytes($"{filePath}", outputStream.ToArray());
-                        //uploadedFiles.Add("/uploads/" + uniqueFileName);
-
-                        IBrowserFile compressedFile = new InMemoryBrowserFile(outputStream.ToArray(), $"{file.Name}", "image/jpeg");
-                        this.files.Add(compressedFile);
+                        files.Add(file);
                     }
                     else
                     {
-                        largSizeFiles.Add($"{file.Name}");
+                        largSizeFiles.Add(file.Name);
                     }
                 }
-                else
+                catch (IOException ex)
                 {
-                    long originalSize = file.Size;
-                    if (originalSize <= (3 * 1024 * 1024))
-                    {
-                        this.files.Add(file);
-                    }
-                    else
-                    {
-                        largSizeFiles.Add($"{file.Name}");
-                    }
-
+                    Snackbar.Add($"'{file.Name}' could not be read: {ex.Message}", Severity.Error);
                 }
-
+                catch (Exception ex)
+                {
+                    Snackbar.Add($"Error processing '{file.Name}': {ex.Message}", Severity.Error);
+                }
             }
-            Overlay?.Hide();
         }
-
+        finally
+        {
+            Overlay?.Hide();   // also when a file fails, so the page never stays blocked
+        }
     }
 
     private async Task GenerateThumbnail(IBrowserFile file)

@@ -1,8 +1,5 @@
-﻿@using SixLabors.ImageSharp
-@using SixLabors.ImageSharp.Formats.Png
-@using SixLabors.ImageSharp.PixelFormats
-@using SixLabors.ImageSharp.Processing
-@inject ISnackbar Snackbar
+﻿@inject ISnackbar Snackbar
+@inject IImageCompressor ImageCompressor
 
 
 <MudPaper Class="pa-4" Elevation="0">
@@ -52,7 +49,7 @@
 
 
 
-    private const long MaxUploadBytes = 15 * 1024 ; // 10 KB raw upload cap
+    private const long MaxUploadBytes = 2 * 1024 * 1024;   // original file from the browser (compressed to TargetKb)
     private const int TargetKb = 10;
 
     protected override async Task OnInitializedAsync()
@@ -69,32 +66,33 @@
     {
         _error = null;
         var file = e.File;
-
         if (file is null) return;
 
         if (file.Size > MaxUploadBytes)
         {
-            _error = "File too large. Please choose an image under 10 KB.";
+            _error = $"File too large. Please choose an image under {MaxUploadBytes / 1024 / 1024} MB.";
             return;
         }
 
         _isProcessing = true;
         StateHasChanged();
-
         try
         {
-            using var stream = file.OpenReadStream(MaxUploadBytes);
-            using var ms = new MemoryStream();
-            await stream.CopyToAsync(ms);
-            var rawBytes = ms.ToArray();
+            await using var stream = file.OpenReadStream(MaxUploadBytes);
+            // shared compressor: small palette PNG, narrowed until it fits TargetKb
+            var result = await ImageCompressor.CompressSignatureAsync(stream, file.Name, TargetKb * 1024);
+            if (!result.Success)
+            {
+                _error = result.Error;
+                return;
+            }
+            if (result.Warning is not null)
+                Snackbar.Add(result.Warning, Severity.Warning);
 
-            SignatureBytes = CompressSignature(rawBytes);
-
+            SignatureBytes = result.Bytes;
             _previewBase64 = Convert.ToBase64String(SignatureBytes);
             _compressedSizeKb = SignatureBytes.Length / 1024.0;
-
             await OnSignatureSaved.InvokeAsync(SignatureBytes);
-            
         }
         catch (Exception ex)
         {
@@ -106,37 +104,6 @@
             _isProcessing = false;
             StateHasChanged();
         }
-    }
-
-    private static byte[] CompressSignature(byte[] source, int maxWidth = 350)
-    {
-        using var image = Image.Load<Rgba32>(source);
-
-        if (image.Width > maxWidth)
-        {
-            image.Mutate(x => x.Resize(new SixLabors.ImageSharp.Processing.ResizeOptions
-            {
-                Size = new SixLabors.ImageSharp.Size(maxWidth, 0),
-                Mode = SixLabors.ImageSharp.Processing.ResizeMode.Max
-            }));
-        }
-
-        var encoder = new PngEncoder
-        {
-            ColorType = PngColorType.Palette,
-            BitDepth = PngBitDepth.Bit8,
-            CompressionLevel = PngCompressionLevel.BestCompression,
-            TransparentColorMode = PngTransparentColorMode.Preserve
-        };
-
-        using var outMs = new MemoryStream();
-        image.Save(outMs, encoder);
-        var bytes = outMs.ToArray();
-
-        if (bytes.Length > TargetKb * 1024 && maxWidth > 150)
-            return CompressSignature(source, maxWidth - 50);
-
-        return bytes;
     }
 
     

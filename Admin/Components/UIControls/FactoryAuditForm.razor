@@ -2,13 +2,9 @@
 @using Admin.Components.Shared
 @using Application.Interfaces.V1.User
 @using Newtonsoft.Json
-@using SixLabors.ImageSharp
-@using SixLabors.ImageSharp.Formats
-@using SixLabors.ImageSharp.Formats.Jpeg
-@using SixLabors.ImageSharp.Formats.Png
-@using SixLabors.ImageSharp.Processing
 @using System.Text.RegularExpressions
 @inject ISnackbar Snackbar
+@inject IImageCompressor ImageCompressor
 @inject IDialogService DialogService
 
 <MudDialog>
@@ -187,60 +183,25 @@
                         continue;
                     }
 
-                    var uniqueFileName = $"{Guid.NewGuid()}{ext}";
-                    var filePath = Path.Combine(uploadsFolder, uniqueFileName);
 
                     // Image Files
                     if (ext == ".jpg" || ext == ".jpeg" || ext == ".png")
                     {
 
                         await using var stream = file.OpenReadStream(maxFileSize);
-
-                        using var image = await Image.LoadAsync(stream);
-
-                        // Resize image if width exceeds 1024px
-                        if (image.Width > 1024)
+                        // shared compressor: pixel limit, EXIF rotation, metadata removal, resize, JPEG/PNG choice
+                        var compressed = await ImageCompressor.CompressAsync(stream, file.Name);
+                        if (!compressed.Success)
                         {
-                            double scale = 1024.0 / image.Width;
-                            int newHeight = (int)(image.Height * scale);
-
-                            image.Mutate(x => x.Resize(1024, newHeight));
+                            Snackbar.Add(compressed.Error!, Severity.Warning);
+                            continue;
                         }
-
-                        await using var outputStream = new MemoryStream();
-
-                        IImageEncoder encoder = ext switch
-                        {
-                            ".jpg" or ".jpeg" => new JpegEncoder
-                            {
-                                Quality = 80
-                            },
-
-                            ".png" => new PngEncoder
-                            {
-                                CompressionLevel = PngCompressionLevel.Level6
-                            },
-
-                            _ => new JpegEncoder
-                            {
-                                Quality = 80
-                            }
-                        };
-
-                        await image.SaveAsync(outputStream, encoder);
-
-                        long compressedSize = outputStream.Length;
-
-                        if (compressedSize > maxFileSize)
+                        if (compressed.Bytes.LongLength > maxFileSize)
                         {
                             largSizeFiles.Add(file.Name);
                             continue;
                         }
-
-                        // Reset stream position
-                        outputStream.Position = 0;
-
-                        IBrowserFile compressedFile = new InMemoryBrowserFile(outputStream.ToArray(), file.Name, file.ContentType);
+                        IBrowserFile compressedFile = new InMemoryBrowserFile(compressed.Bytes, compressed.FileName, compressed.ContentType);
 
                         files.Add(compressedFile);
 
@@ -261,10 +222,6 @@
                 catch (IOException ioEx)
                 {
                     Snackbar.Add($"File error for '{file?.Name}': {ioEx.Message}", Severity.Error);
-                }
-                catch (UnknownImageFormatException)
-                {
-                    Snackbar.Add($"Unsupported image format: {file?.Name}", Severity.Warning);
                 }
                 catch (Exception ex)
                 {

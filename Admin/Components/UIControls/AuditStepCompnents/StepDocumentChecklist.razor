@@ -1,10 +1,6 @@
 ﻿@using Application.DTOs
-@using SixLabors.ImageSharp
-@using SixLabors.ImageSharp.Formats
-@using SixLabors.ImageSharp.Formats.Jpeg
-@using SixLabors.ImageSharp.Formats.Png
-@using SixLabors.ImageSharp.Processing
 @inject IWebHostEnvironment Env
+@inject IImageCompressor ImageCompressor
 <div class="doc-legend">
     <span class="yn-badge yes">Y = Available</span>
     <span class="yn-badge no">N = Not Available</span>
@@ -318,34 +314,19 @@
                     if (ext is ".jpg" or ".jpeg" or ".png")
                     {
                         await using var stream = file.OpenReadStream(maxFileSize);
-                        using var image = await Image.LoadAsync(stream);
-
-                        if (image.Width > 1024)
+                        // shared compressor: pixel limit, EXIF rotation, metadata removal, resize, JPEG/PNG choice
+                        var compressed = await ImageCompressor.CompressAsync(stream, file.Name);
+                        if (!compressed.Success)
                         {
-                            double scale = 1024.0 / image.Width;
-                            int newHeight = (int)(image.Height * scale);
-                            image.Mutate(x => x.Resize(1024, newHeight));
+                            Snackbar.Add(compressed.Error!, Severity.Warning);
+                            continue;
                         }
-
-                        await using var outputStream = new MemoryStream();
-
-                        IImageEncoder encoder = ext switch
-                        {
-                            ".jpg" or ".jpeg" => new JpegEncoder { Quality = 80 },
-                            ".png" => new PngEncoder { CompressionLevel = PngCompressionLevel.Level6 },
-                            _ => new JpegEncoder { Quality = 80 }
-                        };
-
-                        await image.SaveAsync(outputStream, encoder);
-
-                        if (outputStream.Length > maxFileSize)
+                        if (compressed.Bytes.LongLength > maxFileSize)
                         {
                             largSizeFiles.Add(file.Name);
                             continue;
                         }
-
-                        outputStream.Position = 0;
-                        files.Add(new InMemoryBrowserFile(outputStream.ToArray(), file.Name, file.ContentType));
+                        files.Add(new InMemoryBrowserFile(compressed.Bytes, compressed.FileName, compressed.ContentType));
                     }
                     else
                     {
@@ -359,7 +340,6 @@
                     }
                 }
                 catch (IOException ioEx) { Snackbar.Add($"File error '{file?.Name}': {ioEx.Message}", Severity.Error); }
-                catch (UnknownImageFormatException) { Snackbar.Add($"Unsupported image format: {file?.Name}", Severity.Warning); }
                 catch (Exception ex) { Snackbar.Add($"Error processing '{file?.Name}': {ex.Message}", Severity.Error); }
             }
 
