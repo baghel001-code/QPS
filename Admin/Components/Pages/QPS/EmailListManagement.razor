@@ -174,7 +174,7 @@
 
     private async Task ShowErrorDialog(string message)
     {
-        await DialogService.ShowMessageBox(title: "Error", markupMessage: (MarkupString)message, yesText: "OK");
+        await DialogService.ShowMessageBox(title: "Error", message: message, yesText: "OK");
     }
 }
 <style>

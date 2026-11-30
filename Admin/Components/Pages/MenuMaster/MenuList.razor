@@ -65,7 +65,7 @@
         {
             NavigationManager.NavigateTo("/");
         }
-        var user = HttpContextAccessor.HttpContext?.User;
+        var user = (await CircuitAuth.GetAuthenticationStateAsync()).User;   // was HttpContext: not reliable in a circuit
         if(user==null)
         {
             NavigationManager.NavigateTo("/Account/Login");
@@ -215,6 +215,6 @@
     }
     private async Task ShowErrorDialog(string message)
     {
-        await DialogService.ShowMessageBox(title: "Error", markupMessage: (MarkupString)message, yesText: "OK");
+        await DialogService.ShowMessageBox(title: "Error", message: message, yesText: "OK");
     }
 }

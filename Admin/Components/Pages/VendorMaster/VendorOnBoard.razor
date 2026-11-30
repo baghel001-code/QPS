@@ -194,7 +194,7 @@
     }
     private async Task ShowErrorDialog(string message)
     {
-        await DialogService.ShowMessageBox(title: "Error", markupMessage: (MarkupString)message, yesText: "OK");
+        await DialogService.ShowMessageBox(title: "Error", message: message, yesText: "OK");
     }
 
     private async Task OpenSentMail(Vendor? user = null)
@@ -245,7 +245,7 @@
                     }
                     else
                     {
-                        await DialogService.ShowMessageBox(title: "Error!", markupMessage: (MarkupString)res1.responseMessage!, yesText: "OK");
+                        await DialogService.ShowMessageBox(title: "Error!", message: res1.responseMessage!, yesText: "OK");
                     }
 
                 }

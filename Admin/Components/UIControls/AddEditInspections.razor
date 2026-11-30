@@ -202,6 +202,22 @@
 
     private bool isFatched { get; set; }
 
+    // PO values that come from QPS / SAP, not from the user. The form shows them in read-only fields, but in a
+    // Blazor Server circuit "read-only" only exists in the browser: a modified browser can still send new values
+    // for them. They are kept here when the PO is loaded and put back before saving.
+    private (string PoNumber, string VendorCode, string VendorName, decimal TotalQty, string Apparels, string Fabric,
+             string Color, string BuyerName, string Category)? _serverValues;
+
+    private void KeepServerValues() =>
+        _serverValues = (PO.PoNumber, PO.VendorCode, PO.VendorName, PO.POTotalQty, PO.Apparels, PO.Fabric, PO.Color, PO.BuyerName, PO.Category);
+
+    private bool RestoreServerValues()
+    {
+        if (_serverValues is not { } v) return false;
+        (PO.PoNumber, PO.VendorCode, PO.VendorName, PO.POTotalQty, PO.Apparels, PO.Fabric, PO.Color, PO.BuyerName, PO.Category) = v;
+        return true;
+    }
+
     private MudForm form;
     private bool isSubmitting = false;
     bool IsLoading = false;
@@ -224,6 +240,7 @@
             {
                 isFatched = IsEditMode;
                 tempQcAtDcValue = PO.Is_Qc_At_Dc;
+                if (IsEditMode) KeepServerValues();
             }
         }
         catch (Exception ex)
@@ -245,6 +262,7 @@
             PO = new();
             IsEditMode = false;
             isFatched = false;
+            _serverValues = null;
             StateHasChanged();
         }
     }
@@ -268,6 +286,18 @@
     private async Task Save()   // was async void: errors were lost and the caller could not wait for it
     {
         _saved = false;
+
+        // the PO must have been loaded from QPS / SAP (Find), and its values are the loaded ones, not the browser's
+        if (!RestoreServerValues())
+        {
+            await ShowErrorDialog("Validation", "Find the PO first.");
+            return;
+        }
+        if (_CurrentUser.IsVendor && !string.Equals(PO.VendorCode, _CurrentUser.UserCode, StringComparison.OrdinalIgnoreCase))
+        {
+            await ShowErrorDialog("Validation", "This PO number is not assigned to you.");
+            return;
+        }
 
         if (string.IsNullOrEmpty(PO.VendorCode))
         {
@@ -404,6 +434,7 @@
                 await ShowErrorDialog("Warning", "Latest PO details could not be fetched from SAP. The details already available in QPS will be used.");
         }
         PO = result.PO;
+        KeepServerValues();
 
         if (result.Origin == Domain.Enums.DataOrigin.Local)
         {

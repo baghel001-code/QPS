@@ -35,7 +35,8 @@
 @inject IAPICall ApiMasterService
 @inject MenuService MenuService
 @inject IDialogService DialogService
-@inject IHttpContextAccessor HttpContextAccessor
+@* the signed-in user inside a circuit: use CircuitAuth (HttpContext is not reliable once the page is interactive) *@
+@inject AuthenticationStateProvider CircuitAuth
 @inject New_Enc_Dec vmmEnDc
 @inject EncryptedQueryString Eqs
 @inject NavMenuService NavMenuService

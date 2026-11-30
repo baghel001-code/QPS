@@ -8,7 +8,7 @@
                     <h4>@Title</h4>
                 </div>
                 <div class="modal-body">
-                    @((MarkupString)@Message!)
+                    @Message   @* plain text: was rendered as HTML *@
                 </div>
                 <div class="modal-footer">
                     @for (int i = 0; i < VisibleButtons.Count; i++)

@@ -862,7 +862,7 @@
             await _form.Validate();
             if (!_form.IsValid)
             {
-                var html = "<ul style='margin:0; padding-left:16px;'>" + string.Concat(_form.Errors.Select(e => $"<li>{e}</li>")) + "</ul>";
+                var html = "<ul style='margin:0; padding-left:16px;'>" + string.Concat(_form.Errors.Select(e => $"<li>{System.Net.WebUtility.HtmlEncode(e)}</li>")) + "</ul>";
 
                 Snackbar.Add((MarkupString)html, Severity.Error, options =>
                 {

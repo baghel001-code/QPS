@@ -185,8 +185,8 @@
     {
         try
         {
-            var context = HttpContextAccessor.HttpContext;
-            if (context != null)
+            var context = new { User = (await CircuitAuth.GetAuthenticationStateAsync()).User };   // was HttpContext: not reliable in a circuit
+            if (context.User.Identity?.IsAuthenticated == true)
             {
                 UserName = context.User.Identity?.Name;
                 isAdmin = context.User.IsInRole("1");

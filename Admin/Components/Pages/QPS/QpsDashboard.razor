@@ -375,13 +375,16 @@
 
     private MarkupString HighlightText(string text)
     {
-        if (string.IsNullOrWhiteSpace(_searchText) || string.IsNullOrWhiteSpace(text))
-            return (MarkupString)text;
+        // the text comes from PPS requests (typed by users): it is HTML-encoded first, so markup in it is shown, never run
+        var encoded = System.Net.WebUtility.HtmlEncode(text ?? "");
+        if (string.IsNullOrWhiteSpace(_searchText) || encoded.Length == 0)
+            return (MarkupString)encoded;
 
-        var words = _searchText.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        string pattern = string.Join("|", words.Select(Regex.Escape));// Regex.Escape(_searchText);
+        var words = _searchText.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                               .Select(w => System.Net.WebUtility.HtmlEncode(w));
+        string pattern = string.Join("|", words.Select(Regex.Escape));
 
-        string result = Regex.Replace(text, pattern, match => $"<span class='highlight'>{match.Value}</span>", RegexOptions.IgnoreCase);
+        string result = Regex.Replace(encoded, pattern, match => $"<span class='highlight'>{match.Value}</span>", RegexOptions.IgnoreCase);
 
         return (MarkupString)result;
     }

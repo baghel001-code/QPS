@@ -237,7 +237,7 @@
                         foreach (var item in fileNames)
                             File.Delete("wwwroot" + item);
                         // Delete the file
-                        await DialogService.ShowMessageBox(title: "Error", markupMessage: (MarkupString)res.responseMessage!, yesText: "OK");
+                        await DialogService.ShowMessageBox(title: "Error", message: res.responseMessage!, yesText: "OK");
                     }
                 }
 
@@ -352,7 +352,7 @@
         }
         catch (Exception ex)
         {
-            await DialogService.ShowMessageBox(title: "Information", markupMessage: (MarkupString)$"Error in loading Generic Article: {ex.Message}", yesText: "Yes", noText: "No");
+            await DialogService.ShowMessageBox(title: "Information", message: $"Error in loading Generic Article: {ex.Message}", yesText: "Yes", noText: "No");
             // Proper error handling
             Console.Error.WriteLine($"Error in loading Generic Article: {ex.Message}");
             // Fallback for not found
@@ -532,7 +532,7 @@
             catch (Exception ex)
             {
                 //Console.WriteLine($"CreateNew failed: {ex}");
-                await DialogService.ShowMessageBox(title: "Information", markupMessage: (MarkupString)$"Create New failed: {ex.Message}", yesText: "Yes", noText: "No");
+                await DialogService.ShowMessageBox(title: "Information", message: $"Create New failed: {ex.Message}", yesText: "Yes", noText: "No");
                 throw;
             }
         }

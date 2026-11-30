@@ -3,7 +3,7 @@ using Domain.Entities.Common;
 using Domain.Entities.Modals;
 using Domain.Entities.Request;
 using Domain.Entities.Response;
-using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Components.Authorization;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -17,13 +17,15 @@ namespace Application.Services
     public class MenuService
     {
 
-        private readonly IHttpContextAccessor _httpContextAccessor;
+        // the signed-in user comes from the circuit's authentication state: HttpContext is not reliable
+        // inside an interactive circuit (it can be missing, or still hold the user from when the circuit started)
+        private readonly AuthenticationStateProvider _authState;
         private readonly IAPICall ApiMasterService;
         private SelectListReq selectListReq = new();
 
-        public MenuService(IHttpContextAccessor httpContextAccessor, IAPICall apiMasterService)
+        public MenuService(AuthenticationStateProvider authState, IAPICall apiMasterService)
         {
-            _httpContextAccessor = httpContextAccessor;
+            _authState = authState;
             ApiMasterService = apiMasterService;
         }
         private CopLoginRes? _CopLoginRes;
@@ -37,11 +39,11 @@ namespace Application.Services
             if (_CopLoginRes != null)
                 return _CopLoginRes;
 
-            var context = _httpContextAccessor.HttpContext;
+            var user = (await _authState.GetAuthenticationStateAsync()).User;
 
-            if (context != null && context.User.Identity?.IsAuthenticated == true)
+            if (user.Identity?.IsAuthenticated == true)
             {
-                selectListReq.StrField = context?.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                selectListReq.StrField = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
                 _CopLoginRes = await ApiMasterService.CallingAPI<CopLoginRes, SelectListReq>(AllApiNames.SELECT_LOGGEDIN_USER_ON_EMP_CODE, selectListReq);
 
             }

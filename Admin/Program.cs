@@ -93,7 +93,9 @@ builder.Services.AddServerSideBlazor(options =>
 .AddHubOptions(options =>
 {
     options.HandshakeTimeout = TimeSpan.FromSeconds(30);
-    options.MaximumReceiveMessageSize = 50 * 1024 * 1024;
+    // one message from the browser; file uploads stream in small chunks and are not limited by this.
+    // Was 50 MB: every connected browser (signed in or not) could make the server buffer 50 MB per message.
+    options.MaximumReceiveMessageSize = 1024 * 1024;
     options.KeepAliveInterval = TimeSpan.FromSeconds(15);
     options.ClientTimeoutInterval = TimeSpan.FromSeconds(30); // must be >= 2x the client keep-alive (15 s)
 });
