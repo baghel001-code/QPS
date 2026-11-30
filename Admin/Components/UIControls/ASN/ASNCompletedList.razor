@@ -98,7 +98,7 @@
     }
     private async Task GetASNSummary()
     {
-        ASNRequest_PendingComplete req = new ASNRequest_PendingComplete() { CMD = "GET_COMPLETED", UserType = _CurrentUser.UserCode, UserId = _CurrentUser.UserId };
+        ASNRequest_PendingComplete req = new ASNRequest_PendingComplete() { CMD = "GET_COMPLETED", UserType = _CurrentUser.RoleTypeCode, UserCode = _CurrentUser.UserCode, UserId = _CurrentUser.UserId };
         IsLoading = true;
         var res = await ApiMasterService.CallingAPI<PendingASNList, ASNRequest_PendingComplete>(AllApiNames.GET_PENDING_ASN_REQUEST!, req);
         _completedRows = res.asnSummaryFlatRows;

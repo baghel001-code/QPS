@@ -103,6 +103,8 @@ namespace Domain.Entities.Modals
                 PONumber = PONumber,
                 InspectionNumber = InspectionNumber,
                 RequestType = RequestType,
+                SubType = SubType,      // were missing: a cloned filter lost the tab and vendor scope
+                IsVendor = IsVendor,
                 FromDate = FromDate,
                 ToDate = ToDate,
                 Cmd = Cmd,

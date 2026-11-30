@@ -45,7 +45,7 @@
     </HeaderContent>
     <RowTemplate>
         <MudTd>@context.Head</MudTd>
-        <MudTd>@(context.AuditDate?.ToString("dd-mm-yyyy"))</MudTd>
+        <MudTd>@(context.AuditDate?.ToString("dd-MM-yyyy"))</MudTd>
         <MudTd>@(context.TempVendorCode)</MudTd>
         <MudTd>@(context.VendorName)</MudTd>
         <MudTd>@(context.GstNumber)</MudTd>
@@ -54,7 +54,7 @@
         <MudTd>@(context.ContactNumber)</MudTd>
         <MudTd>@(context.FactoryLicenceNumber)</MudTd>
         <MudTd>@(context.CreatedBy)</MudTd>
-        <MudTd>@(context.CreatedOn.ToString("dd-mm-yyyy"))</MudTd>
+        <MudTd>@(context.CreatedOn.ToString("dd-MM-yyyy"))</MudTd>
         <MudTd>
             <MudButton OnClick="() => OpenRoleDialog(context)" StartIcon="@Icons.Material.Filled.EditNote" Color="Color.Success" Variant="Variant.Text" />
             <MudButton OnClick="() => OpenAuditReportDialog(context)" StartIcon="@Icons.Material.Filled.AddTask" Color="Color.Primary" Variant="Variant.Text" />

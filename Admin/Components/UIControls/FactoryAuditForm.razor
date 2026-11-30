@@ -588,11 +588,16 @@
     }
 
     // ─── Save (partial save) ──────────────────────────────────────
-    private async Task Save()
+    private Task Save() => SaveCore(reqStatus: null, askConfirm: true);
+
+    // reqStatus null = field edit (status unchanged); "SUBMITTED" from Submit()
+    private async Task SaveCore(string? reqStatus, bool askConfirm)
     {
         if (_isSubmitting) return;
 
-        bool? dres = await DialogService.ShowMessageBox("Confirmation", "Do you want to save Audit details?", yesText: "  Yes!  ", cancelText: "   No   ");
+        bool? dres = askConfirm
+            ? await DialogService.ShowMessageBox("Confirmation", "Do you want to save Audit details?", yesText: "  Yes!  ", cancelText: "   No   ")
+            : true;
         if (dres == null)
         {
             return;
@@ -651,10 +656,19 @@
                     _model.RequestedBuyerName =_CurrentUser.UserCode;
                     _model.UserId =_CurrentUser.UserId;
 
+                    var prevStatus = _model.ReqStatus;
+                    _model.ReqStatus = reqStatus ?? string.Empty;   // empty is sent as NULL: the status is left as it is
                     var res = await ApiMasterService.CallingAPI<GenRes, VendorAuditFormModel>(AllApiNames.ADD_EDIT_AUDIT_REQUEST!, _model);
                     if (res.responseCode == 0)
-                        Snackbar.Add("saved successfully.", Severity.Success);
-                    MudDialog?.Close(DialogResult.Ok(true));
+                    {
+                        Snackbar.Add(reqStatus == "SUBMITTED" ? "Audit form submitted successfully." : "saved successfully.", Severity.Success);
+                        MudDialog?.Close(DialogResult.Ok(true));   // only on success (was also closed after a failed save)
+                    }
+                    else
+                    {
+                        _model.ReqStatus = prevStatus;
+                        Snackbar.Add($"Save failed: {res.responseMessage}", Severity.Error);
+                    }
 
                 }
                 catch (Exception ex)
@@ -711,6 +725,10 @@
             if (confirm == null) return;
 
             _model.RequestedBuyerName =_CurrentUser.UserCode;
+            // saves the form with status SUBMITTED (the button used to report success without calling the API)
+            _isSubmitting = false;
+            await SaveCore(reqStatus: "SUBMITTED", askConfirm: false);
+            return;
             // ✅ Call your API here
             // var req = new VendorAuditSaveRequest
             // {
@@ -725,9 +743,6 @@
             //     Snackbar.Add("Audit form submitted.", Severity.Success);
             //     MudDialog?.Close(DialogResult.Ok(true));
             // }
-
-            Snackbar.Add("Audit form submitted successfully.", Severity.Success);
-            MudDialog?.Close(DialogResult.Ok(true));
         }
         catch (Exception ex)
         {

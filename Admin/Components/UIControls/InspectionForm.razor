@@ -1163,7 +1163,7 @@
                     {
                         try
                         {
-                            var physicalPath = Path.Combine(Env.WebRootPath, item.TrimStart('/', '\\').Replace('/', '\\'));
+                            var physicalPath = Path.Combine(Env.WebRootPath, item.TrimStart('/', '\\').Replace('/', Path.DirectorySeparatorChar));
 
                             if (File.Exists(physicalPath))
                                 File.Delete(physicalPath);
@@ -1180,7 +1180,7 @@
                     {
                         try
                         {
-                            var physicalPath = Path.Combine(Env.WebRootPath, item.TrimStart('/', '\\').Replace('/', '\\'));
+                            var physicalPath = Path.Combine(Env.WebRootPath, item.TrimStart('/', '\\').Replace('/', Path.DirectorySeparatorChar));
 
                             if (File.Exists(physicalPath))
                                 File.Delete(physicalPath);
@@ -1234,6 +1234,7 @@
     bool isSelfInspector;
     bool isAdminOrSubEdit;
     bool IsCompleteInSubmit = false;
+    bool _lastSaveOk = false;   // set by Save(): Submit undoes its "complete" flags when the save did not go through
     #endregion
 
     #region Get Masters and Browsefiles
@@ -1733,9 +1734,20 @@
                     await ShowErrorDialog("Validation", "This report is already completed and cannot be modified.");
                     return;
                 }
+                var wasComplete = _model.IsComplete;
                 IsCompleteInSubmit = true;
                 _model.IsComplete = true;
-                await Save();
+                try
+                {
+                    await Save();
+                }
+                finally
+                {
+                    // a failed or refused submit must not leave the form marked complete
+                    // (auto-save and the next Save would then treat it as a completed report)
+                    IsCompleteInSubmit = false;
+                    if (!_lastSaveOk) _model.IsComplete = wasComplete;
+                }
             }
         }
         finally
@@ -1777,6 +1789,9 @@
     private async Task Save()
     {
         fileNames = new List<string>(); // reset defensively at top, avoids null-ref on failure cleanup
+        _lastSaveOk = false;
+        var prevTestReportAttachment = _model.TestReportAttachment;
+        var prevGenAttachmentFirst = _model.GenAttachmentFirst;
 
         // ─── File upload — routed by role, BEFORE validation so checks below see current values ───
         if (isSelfInspector)
@@ -1976,6 +1991,7 @@
             if (res1.responseCode.Equals(0))
             {
                 _model.InspectId = res1.recordId;
+                _lastSaveOk = true;
                 Snackbar.Add("Inspection saved successfully.", Severity.Success);
                 if (_model.IsComplete)
                 {
@@ -1990,6 +2006,9 @@
                     try { File.Delete("wwwroot" + item); }
                     catch { /* ignore file delete errors */ }
                 }
+                // the files above are deleted: the model must not keep pointing at them
+                _model.TestReportAttachment = prevTestReportAttachment;
+                _model.GenAttachmentFirst = prevGenAttachmentFirst;
                 await ShowErrorDialog("Error!", res1.responseMessage!);
             }
             StateHasChanged();

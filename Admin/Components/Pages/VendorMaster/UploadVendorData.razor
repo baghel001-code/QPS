@@ -18,7 +18,7 @@
         <MudStack Style="width: 100%">
             <MudForm Model="@_model" @bind-IsValid="_isValid" @bind-IsTouched="_isTouched">
                 <MudItem xs="12">
-                    <MudFileUpload T="IBrowserFile" Accept=".xlsx,.xls"
+                    <MudFileUpload T="IBrowserFile" Accept=".xlsx"
                                    @ref="@_fileUpload"
                                    @bind-Files="_model.Files"
                                    For="@(() => _model.Files)"
@@ -205,7 +205,24 @@
 
         }
     }
-    private async void Upload()
+    // was async void: a bad file (old .xls, empty sheet, damaged file) threw outside Blazor and ended the session
+    private async Task Upload()
+    {
+        try
+        {
+            await UploadCore();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"The Excel file could not be read: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            StateHasChanged();
+        }
+    }
+
+    private async Task UploadCore()
     {
         if (_model.Files == null)
         {
@@ -213,18 +230,23 @@
             return;
         }
         // check file type
-        if (_model.Files!.ContentType != "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" && _model.Files!.ContentType != "application/vnd.ms-excel")
+        if (_model.Files!.ContentType != "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" && !_model.Files!.Name.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
         {
-            Snackbar.Add("Invalid file type. Please upload an Excel file.", Severity.Error);
+            Snackbar.Add("Invalid file type. Please upload an Excel file (.xlsx; the old .xls format is not supported).", Severity.Error);
             return;
         }
-        using var stream = _model.Files!.OpenReadStream(long.MaxValue); // allow large files
+        using var stream = _model.Files!.OpenReadStream(20 * 1024 * 1024); // 20 MB (was unlimited)
         using var memoryStream = new MemoryStream();
         await stream.CopyToAsync(memoryStream);
         memoryStream.Position = 0;
 
         using var workbook = new XLWorkbook(memoryStream);
         var worksheet = workbook.Worksheets.First(); // first sheet
+        if (worksheet.RangeUsed() == null)
+        {
+            Snackbar.Add("The first sheet of the file is empty.", Severity.Error);
+            return;
+        }
         var rows = worksheet.RangeUsed()!.RowsUsed().Skip(1); // skip header row
 
         vendorRecords.Clear();

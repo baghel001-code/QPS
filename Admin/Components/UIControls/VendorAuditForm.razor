@@ -875,6 +875,9 @@
             if (_form.IsValid)
             {
                 _isSubmitting = true;
+                // old files are deleted only after the save succeeded; on failure the new files go and the old paths come back
+                var replaced = new List<(AuditChecklistItem Item, string? OldPaths)>();
+                var saved = false;
                 try
                 {
                     // Save any pending in-memory files to disk and stamp AttachmentPath
@@ -883,12 +886,8 @@
                         var cardFiles = GetFiles(att);
                         if (!cardFiles.Any()) continue; // ← no new uploads, keep existing DB path as-is
 
-                        // ── Delete old files from disk before saving new ones ──────────────
-                        if (!string.IsNullOrEmpty(att.Attachments))
-                        {
-                            DeleteFilesFromDisk(att.Attachments);
-                            att.Attachments = string.Empty; // clear old paths
-                        }
+                        replaced.Add((att, att.Attachments));
+                        att.Attachments = string.Empty; // new uploads replace the old files
 
                         var savedPaths = new List<string>();
 
@@ -917,13 +916,18 @@
 
                     var res = await ApiMasterService.CallingAPI<GenRes, VendorAuditFormModel>(AllApiNames.ADD_EDIT_AUDIT_REQUEST!, _model);
                     if (res.responseCode == 0)
+                    {
+                        saved = true;
+                        foreach (var (_, oldPaths) in replaced)
+                            if (!string.IsNullOrEmpty(oldPaths)) DeleteFilesFromDisk(oldPaths);
                         Snackbar.Add("saved successfully.", Severity.Success);
+                        MudDialog?.Close(DialogResult.Ok(true));   // only on success (was closed as success after a failed save too)
+                    }
                     else
                     {
                          Snackbar.Add($"Save failed: {res.responseMessage}", Severity.Error);
                          Logger.LogInformation(res.responseMessage);
                     }
-                    MudDialog?.Close(DialogResult.Ok(true));
 
                 }
                 catch (Exception ex)
@@ -933,6 +937,12 @@
                 }
                 finally
                 {
+                    if (!saved)
+                        foreach (var (item, oldPaths) in replaced)
+                        {
+                            if (!string.IsNullOrEmpty(item.Attachments)) DeleteFilesFromDisk(item.Attachments);
+                            item.Attachments = oldPaths;
+                        }
                     _isSubmitting = false;
                 }
             }

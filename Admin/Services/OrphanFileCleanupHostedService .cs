@@ -52,7 +52,7 @@
             var stagingRoot = Path.Combine(_env.WebRootPath, "uploads", "asn", "_staging");
             if (!Directory.Exists(stagingRoot)) return;
 
-            var cutoff = DateTime.Now - OrphanAge;
+            var cutoff = DateTime.UtcNow - OrphanAge;   // compared with creation time in UTC (was local time: files went 5.5 h early on IST servers)
 
             foreach (var file in Directory.GetFiles(stagingRoot, "*", SearchOption.AllDirectories))
             {

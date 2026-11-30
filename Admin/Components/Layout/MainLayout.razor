@@ -177,7 +177,21 @@
     };
 
 
+    // event handler (async void): the event can come from outside the render thread, and an exception here
+    // would end the user's circuit, so it runs on the dispatcher and errors are caught
     private async void OnAuthStateChanged(Task<AuthenticationState> task)
+    {
+        try
+        {
+            await InvokeAsync(() => HandleAuthStateChangedAsync(task));
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Session-ended handling failed: {ex.Message}");
+        }
+    }
+
+    private async Task HandleAuthStateChangedAsync(Task<AuthenticationState> task)
     {
         var state = await task;
         if (state.User.Identity?.IsAuthenticated != true)

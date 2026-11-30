@@ -172,18 +172,18 @@
             Snackbar.Add("Cannot save attachments: Audit is already submitted.", Severity.Warning);
             return;
         }
+        // old files are deleted only after the save succeeded (the wizard then moves to the next step);
+        // if it failed, the new files are removed and the old paths restored (they used to be deleted up front)
+        var replaced = new List<(DocumentResponseRequest Item, string? OldPaths)>();
+        var stepBefore = AuditState.CurrentStep;
         // Save any pending in-memory files to disk and stamp AttachmentPath
         foreach (var att in AuditState.Step3Docs)
         {
             var cardFiles = GetFiles(att);
             if (!cardFiles.Any()) continue; // ← no new uploads, keep existing DB path as-is
 
-            // ── Delete old files from disk before saving new ones ──────────────
-            if (!string.IsNullOrEmpty(att.Attachments))
-            {
-                DeleteFilesFromDisk(att.Attachments);
-                att.Attachments = string.Empty; // clear old paths
-            }
+            replaced.Add((att, att.Attachments));
+            att.Attachments = string.Empty; // new uploads replace the old files
 
             var savedPaths = new List<string>();
 
@@ -208,6 +208,20 @@
         }
 
         await OnSave.InvokeAsync(Docs);
+
+        var saved = AuditState.CurrentStep != stepBefore;
+        foreach (var (item, oldPaths) in replaced)
+        {
+            if (saved)
+            {
+                if (!string.IsNullOrEmpty(oldPaths)) DeleteFilesFromDisk(oldPaths);
+            }
+            else
+            {
+                if (!string.IsNullOrEmpty(item.Attachments)) DeleteFilesFromDisk(item.Attachments);
+                item.Attachments = oldPaths;
+            }
+        }
 
     }
     // ── Delete all comma-separated files from disk ─────────────────────────────

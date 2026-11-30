@@ -249,14 +249,25 @@
         }
     }
 
+    private bool _saved;
+
     private async Task CancelRequest()
     {
         PO.IsCancelled = true;
-        Save();
+        try
+        {
+            await Save();
+        }
+        finally
+        {
+            // if the cancel was refused or not confirmed, a later "Save" must not cancel the request
+            if (!_saved) PO.IsCancelled = false;
+        }
     }
     //Get_Roles_List
-    private async void Save()
+    private async Task Save()   // was async void: errors were lost and the caller could not wait for it
     {
+        _saved = false;
 
         if (string.IsNullOrEmpty(PO.VendorCode))
         {
@@ -312,6 +323,7 @@
                 StateHasChanged();
                 if (res1.responseCode.Equals(0))
                 {
+                    _saved = true;
                     var success = await InspectionNotifier.NotifyAsync(new InspectionCreatedModel(PO, res1.recordId));
                     Snackbar.Add(success ? "PO record saved successfully." : "PO record saved successfully but email not sent.", Severity.Success);
                     MudDialog?.Close();

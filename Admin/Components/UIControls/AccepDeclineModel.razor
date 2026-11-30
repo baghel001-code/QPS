@@ -438,7 +438,6 @@
     private const string UploadFolder = "wwwroot/Images/PPS";
     private const string relPath = "/Images/PPS";
     private const long MaxFileSize = 1536 * 1024 * 1024; // 1.5GB
-    private string empcode;
     private string imgPath;
 
     private List<string> uploadedFiles = new();
@@ -556,7 +555,7 @@
                 updateStausPpsRequest.Request_Id = Request.Request_Id;
                 updateStausPpsRequest.StatusId = statusId;
                 updateStausPpsRequest.Comments = _CurrentUser.IsAdmin ? CommentsText + " [ Modified By Admin ]" : CommentsText;
-                updateStausPpsRequest.User_Id = empcode;
+                updateStausPpsRequest.User_Id = _CurrentUser.UserCode;   // was "empcode", never assigned: VERIFIED_BY was saved empty
 
                 if ((statusId == 4 || statusId == 5) && files.Count.Equals(0))
                 {

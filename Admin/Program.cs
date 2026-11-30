@@ -258,6 +258,11 @@ if (apiMasterResponse.responseCode == 0 && apiMasterResponse.responseMessage!.To
 {
     AllApi.ApiDetails = apiMasterResponse.ApiData;
 }
+else
+{
+    // without the API list every portal call fails; say so at startup instead of failing later on every page
+    Console.Error.WriteLine($"WARNING: the API master list could not be loaded ({apiMasterResponse?.responseCode}: {apiMasterResponse?.responseMessage}). Portal API calls will fail until the portal is restarted.");
+}
 
 //builder.Services.AddDataProtection()
 //    .PersistKeysToFileSystem(new DirectoryInfo(@"D:\QPS\DataProtectionKeys"))

@@ -259,7 +259,7 @@
             var fileName = Path.GetFileName(relPath.Trim());
             //var physicalPath = Path.Combine(Env.WebRootPath, UploadFolder.Replace('/','\\'), fileName);
 
-            var physicalPath = Path.Combine(Env.WebRootPath, StagingFolder.Replace('/', '\\'), fileName);
+            var physicalPath = Path.Combine(Env.WebRootPath, StagingFolder.Replace('/', Path.DirectorySeparatorChar), fileName);
 
             if (File.Exists(physicalPath))
                 File.Delete(physicalPath);
