@@ -27,7 +27,8 @@ namespace Infrastructure.Services.V1
         {
             var apiResponseString = "";
             var errMsg = "No Data Found";
-            var apiData = ApiName == "All" ? ApiMasterData.apiData : AllApi.ApiDetails!.FirstOrDefault(x => x.Task_Name == ApiName);  //await _GetApiOnApiName(ApiName);
+            // ApiDetails is null when the API list could not be loaded at startup: report "not found" instead of throwing
+            var apiData = ApiName == "All" ? ApiMasterData.apiData : AllApi.ApiDetails?.FirstOrDefault(x => x.Task_Name == ApiName);  //await _GetApiOnApiName(ApiName);
             if (apiData != null)
             {
                 HttpResponseMessage response = null;
@@ -86,7 +87,12 @@ namespace Infrastructure.Services.V1
 
                         // Send the request
                         response = await httpClient.SendAsync(httpRequestMessage);
-                        response.EnsureSuccessStatusCode();
+                        if (!response.IsSuccessStatusCode)
+                        {
+                            // keep the API's own message (e.g. 400 {"responseMessage":"..."}) instead of only "status code 400"
+                            var body = await response.Content.ReadAsStringAsync();
+                            throw new HttpRequestException(ApiErrorMessage(body) ?? $"The service returned {(int)response.StatusCode} {response.ReasonPhrase}.");
+                        }
                         var contentType = response.Content.Headers.ContentType?.MediaType;
                         if (contentType == "application/pdf" || contentType == "application/octet-stream" || contentType == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
                         {
@@ -109,32 +115,75 @@ namespace Infrastructure.Services.V1
                     {
                         if (apiResponseString.ToLower().Contains("<html") || apiResponseString.ToLower().Contains("<?xml"))
                         {
-                            apiResponseString = "{\"responseCode\":1001,\"responseMessage\":\"" + errMsg + "\"}";
+                            apiResponseString = ErrorJson(1001, errMsg);
                         }
                         else if (apiResponseString.Trim() == "")
                         {
-                            apiResponseString = "{\"responseCode\":1002,\"responseMessage\":\"" + errMsg + "\"}";
+                            apiResponseString = ErrorJson(1002, errMsg);
                         }
                     }
                     else
                     {
-                        apiResponseString = "{\"responseCode\": 1003,\"responseMessage\":\"" + errMsg + "\"}";
+                        apiResponseString = ErrorJson(1003, errMsg);
                     }
                 }
                 catch (Exception ex2)
                 {
                     errMsg = ex2.Message;
-                    apiResponseString = "{\"responseCode\":1004,\"responseMessage\":\"" + errMsg + "\"}";
+                    apiResponseString = ErrorJson(1004, errMsg);
                 }
             }
             else
             {
                 errMsg = $"API data for task '{ApiName}' not found.";
-                apiResponseString = "{\"responseCode\":1000,\"responseMessage\":\"" + errMsg + "\"}";
+                apiResponseString = ErrorJson(1000, errMsg);
             }
 
             //--------------Response return
-            return JsonSerializer.Deserialize<RepT>(apiResponseString)!;
+            return FailureResult<RepT>(apiResponseString);
+        }
+
+        // The error text was concatenated into JSON unescaped, so a message with a quote or backslash
+        // (file paths, SQL errors) made the error itself fail to parse. Also fills ApiResult<T>'s Message/Errors.
+        internal static string ErrorJson(int code, string message) => JsonSerializer.Serialize(new Dictionary<string, object>
+        {
+            ["responseCode"] = code,
+            ["responseMessage"] = message,
+            ["Success"] = false,
+            ["Message"] = message,
+            ["Errors"] = new[] { message },
+        });
+
+        // On failure the error JSON cannot become a List<T>, an array or a string: those callers used to get a
+        // JsonException (an unhandled error on the page). They now get an empty list / array, or null.
+        internal static T FailureResult<T>(string errorJson)
+        {
+            try
+            {
+                return JsonSerializer.Deserialize<T>(errorJson)!;
+            }
+            catch (JsonException)
+            {
+                var t = typeof(T);
+                if (t.IsArray) return (T)(object)Array.CreateInstance(t.GetElementType()!, 0);
+                if (t != typeof(string) && !t.IsAbstract && !t.IsInterface && t.GetConstructor(Type.EmptyTypes) != null)
+                    return (T)Activator.CreateInstance(t)!;
+                return default!;
+            }
+        }
+
+        internal static string? ApiErrorMessage(string body)
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(body);
+                if (doc.RootElement.ValueKind != JsonValueKind.Object) return null;
+                foreach (var name in new[] { "responseMessage", "message", "Message", "title" })
+                    if (doc.RootElement.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(v.GetString()))
+                        return v.GetString();
+            }
+            catch (JsonException) { }
+            return null;
         }
 
         public async Task<RepT> CallingSAPAPI<RepT, ReqT>(ReqT requestBody, ApiData apiData)
@@ -210,7 +259,12 @@ namespace Infrastructure.Services.V1
                             httpRequestMessage.Content.Headers.ContentLength = Encoding.UTF8.GetByteCount(RequestObject);
                         }
                         response = await httpClient.SendAsync(httpRequestMessage);
-                        response.EnsureSuccessStatusCode();
+                        if (!response.IsSuccessStatusCode)
+                        {
+                            // keep the API's own message (e.g. 400 {"responseMessage":"..."}) instead of only "status code 400"
+                            var body = await response.Content.ReadAsStringAsync();
+                            throw new HttpRequestException(ApiErrorMessage(body) ?? $"The service returned {(int)response.StatusCode} {response.ReasonPhrase}.");
+                        }
                         var contentType = response.Content.Headers.ContentType?.MediaType;
                         if (contentType == "application/pdf" || contentType == "application/octet-stream" || contentType == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
                         {
@@ -233,26 +287,26 @@ namespace Infrastructure.Services.V1
                     {
                         if (apiResponseString.ToLower().Contains("<html") || apiResponseString.ToLower().Contains("<?xml"))
                         {
-                            apiResponseString = "{\"responseCode\":1001,\"responseMessage\":\"" + errMsg + "\"}";
+                            apiResponseString = ErrorJson(1001, errMsg);
                         }
                         else if (apiResponseString.Trim() == "")
                         {
-                            apiResponseString = "{\"responseCode\":1002,\"responseMessage\":\"" + errMsg + "\"}";
+                            apiResponseString = ErrorJson(1002, errMsg);
                         }
                     }
                     else
                     {
-                        apiResponseString = "{\"responseCode\": 1003,\"responseMessage\":\"" + errMsg + "\"}";
+                        apiResponseString = ErrorJson(1003, errMsg);
                     }
                 }
                 catch (Exception ex2)
                 {
                     errMsg = ex2.Message;
-                    apiResponseString = "{\"responseCode\":1004,\"responseMessage\":\"" + errMsg + "\"}";
+                    apiResponseString = ErrorJson(1004, errMsg);
                 }
             }
             //--------------Response return
-            return JsonSerializer.Deserialize<RepT>(apiResponseString)!;
+            return FailureResult<RepT>(apiResponseString);
         }
 
         public async Task<RepT> CallingGSTAPI<RepT, ReqT>(ReqT requestBody, ApiData apiData)
@@ -350,7 +404,12 @@ namespace Infrastructure.Services.V1
 
 
                         response = await httpClient.SendAsync(httpRequestMessage);
-                        response.EnsureSuccessStatusCode();
+                        if (!response.IsSuccessStatusCode)
+                        {
+                            // keep the API's own message (e.g. 400 {"responseMessage":"..."}) instead of only "status code 400"
+                            var body = await response.Content.ReadAsStringAsync();
+                            throw new HttpRequestException(ApiErrorMessage(body) ?? $"The service returned {(int)response.StatusCode} {response.ReasonPhrase}.");
+                        }
                         var contentType = response.Content.Headers.ContentType?.MediaType;
 
                         if (contentType == "application/pdf" || contentType == "application/octet-stream" || contentType == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
@@ -374,26 +433,26 @@ namespace Infrastructure.Services.V1
                     {
                         if (apiResponseString.ToLower().Contains("<html") || apiResponseString.ToLower().Contains("<?xml"))
                         {
-                            apiResponseString = "{\"responseCode\":1001,\"responseMessage\":\"" + errMsg + "\"}";
+                            apiResponseString = ErrorJson(1001, errMsg);
                         }
                         else if (apiResponseString.Trim() == "")
                         {
-                            apiResponseString = "{\"responseCode\":1002,\"responseMessage\":\"" + errMsg + "\"}";
+                            apiResponseString = ErrorJson(1002, errMsg);
                         }
                     }
                     else
                     {
-                        apiResponseString = "{\"responseCode\": 1003,\"responseMessage\":\"" + errMsg + "\"}";
+                        apiResponseString = ErrorJson(1003, errMsg);
                     }
                 }
                 catch (Exception ex2)
                 {
                     errMsg = ex2.Message;
-                    apiResponseString = "{\"responseCode\":1004,\"responseMessage\":\"" + errMsg + "\"}";
+                    apiResponseString = ErrorJson(1004, errMsg);
                 }
             }
             //--------------Response return
-            return JsonSerializer.Deserialize<RepT>(apiResponseString)!;
+            return FailureResult<RepT>(apiResponseString);
         }
 
         private string GetAPIResponseString()

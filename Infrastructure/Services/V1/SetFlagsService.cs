@@ -34,7 +34,7 @@ namespace Infrastructure.Services.V1
             //Output parameters
             parameters.Add("@Error_Code", dbType: DbType.Int32, direction: ParameterDirection.Output);
             parameters.Add("@Error_Message", dbType: DbType.String, size: 500, direction: ParameterDirection.Output);
-            var ResSet = await _DapperHelper.ExecuteStoredProcedureAsync("Set_Flags", parameters);
+            var ResSet = await _DapperHelper.ExecuteStoredProcedureAsync("PRO_SET_FLAGS", parameters);   // was "Set_Flags", which does not exist
             if (!parameters!.Get<int>("Error_Code").Equals(0))
             {
                 Res.responseCode = parameters.Get<int>("Error_Code");

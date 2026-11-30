@@ -151,13 +151,18 @@ public sealed class AuditStateService : IAuditStateService
             }
             else
             {
-                if (!result.Success) return result.Errors.FirstOrDefault();
+                if (!result.Success) return result.Errors.FirstOrDefault() ?? result.Message ?? "The audit could not be saved. Please try again.";
 
                 ApplySummary(result.Data!);
                
             }
         }
-        catch { }
+        catch (Exception ex)
+        {
+            // was an empty catch: the step looked saved although nothing was saved
+            _logger.LogError(ex, "Audit wizard call failed");
+            return "The audit could not be saved: " + ex.Message;
+        }
 
         return null;
     }
@@ -178,14 +183,19 @@ public sealed class AuditStateService : IAuditStateService
             }
             else
             {
-                if (!result.Success) return result.Errors.FirstOrDefault();
+                if (!result.Success) return result.Errors.FirstOrDefault() ?? result.Message ?? "The audit could not be saved. Please try again.";
 
                 ApplySummary(result.Data!);
                 State.Step1 = dto;
                 Advance(2);
             }
         }
-        catch { }
+        catch (Exception ex)
+        {
+            // was an empty catch: the step looked saved although nothing was saved
+            _logger.LogError(ex, "Audit wizard call failed");
+            return "The audit could not be saved: " + ex.Message;
+        }
 
         return null;
     }
@@ -204,13 +214,18 @@ public sealed class AuditStateService : IAuditStateService
             }
             else
             {
-                if (!result.Success) return result.Errors.FirstOrDefault();
+                if (!result.Success) return result.Errors.FirstOrDefault() ?? result.Message ?? "The audit could not be saved. Please try again.";
                 ApplySummary(result.Data!);
                 State.Step2 = dto;
                 Advance(3);
             }
         }
-        catch { }
+        catch (Exception ex)
+        {
+            // was an empty catch: the step looked saved although nothing was saved
+            _logger.LogError(ex, "Audit wizard call failed");
+            return "The audit could not be saved: " + ex.Message;
+        }
 
         return null;
     }
@@ -228,13 +243,18 @@ public sealed class AuditStateService : IAuditStateService
             }
             else
             {
-                if (!result.Success) return result.Errors.FirstOrDefault();
+                if (!result.Success) return result.Errors.FirstOrDefault() ?? result.Message ?? "The audit could not be saved. Please try again.";
                 ApplySummary(result.Data!);
                 State.Step3Docs = docs.documentResponseRequests;
                 Advance(4);
             }
         }
-        catch { }
+        catch (Exception ex)
+        {
+            // was an empty catch: the step looked saved although nothing was saved
+            _logger.LogError(ex, "Audit wizard call failed");
+            return "The audit could not be saved: " + ex.Message;
+        }
 
         //NavigateTo(4);
         return null;
@@ -254,14 +274,19 @@ public sealed class AuditStateService : IAuditStateService
             }
             else
             {
-                if (!result.Success) return result.Errors.FirstOrDefault();
+                if (!result.Success) return result.Errors.FirstOrDefault() ?? result.Message ?? "The audit could not be saved. Please try again.";
                 ApplySummary(result.Data!);
                 var idx = State.ElementSteps.FindIndex(e => e.ElementId == dto.ElementId);
                 if (idx >= 0) State.ElementSteps[idx] = dto;
                 Advance(State.CurrentStep + 1);
             }
         }
-        catch { }
+        catch (Exception ex)
+        {
+            // was an empty catch: the step looked saved although nothing was saved
+            _logger.LogError(ex, "Audit wizard call failed");
+            return "The audit could not be saved: " + ex.Message;
+        }
 
         return null;
     }
@@ -279,7 +304,7 @@ public sealed class AuditStateService : IAuditStateService
             }
             else
             {
-                if (!result.Success) return result.Errors.FirstOrDefault();
+                if (!result.Success) return result.Errors.FirstOrDefault() ?? result.Message ?? "The audit could not be saved. Please try again.";
                 ApplySummary(result.Data!);
                 State.Step14Attachments = attachments.attachmentRequests;
                 Advance(15);
@@ -307,13 +332,18 @@ public sealed class AuditStateService : IAuditStateService
             }
             else
             {
-                if (!result.Success) return result.Errors.FirstOrDefault();
+                if (!result.Success) return result.Errors.FirstOrDefault() ?? result.Message ?? "The audit could not be saved. Please try again.";
                 ApplySummary(result.Data!);
                 State.Step15 = dto;
                 Advance(16);
             }
         }
-        catch { }
+        catch (Exception ex)
+        {
+            // was an empty catch: the step looked saved although nothing was saved
+            _logger.LogError(ex, "Audit wizard call failed");
+            return "The audit could not be saved: " + ex.Message;
+        }
 
         return null;
     }
@@ -332,13 +362,18 @@ public sealed class AuditStateService : IAuditStateService
             }
             else
             {
-                if (!result.Success) return result.Errors.FirstOrDefault();
+                if (!result.Success) return result.Errors.FirstOrDefault() ?? result.Message ?? "The audit could not be saved. Please try again.";
                 State.ScoreResult = result.Data;
                 State.IsSubmitted = true;
                 NotifyStateChanged();
             }
         }
-        catch { }
+        catch (Exception ex)
+        {
+            // was an empty catch: the step looked saved although nothing was saved
+            _logger.LogError(ex, "Audit wizard call failed");
+            return "The audit could not be saved: " + ex.Message;
+        }
 
         return null;
     }

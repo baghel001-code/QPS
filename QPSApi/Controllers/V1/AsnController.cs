@@ -45,8 +45,15 @@ namespace QPSApi.Controllers.V1
         [HttpPost("grc")]
         public async Task<IActionResult> UpdateGrc([FromBody] UpdateAsnGrcDto dto, CancellationToken ct)
         {
-            await _asnRequestService.UpdateGrcAsync(dto, ct);
-            return NoContent();
+            try
+            {
+                await _asnRequestService.UpdateGrcAsync(dto, ct);
+                return NoContent();
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { responseCode = 1, responseMessage = ex.Message });
+            }
         }
 
         // GET api/AsnRequest/summary/{poNumber}

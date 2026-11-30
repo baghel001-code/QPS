@@ -117,7 +117,9 @@ app.Use(async (context, next) =>
 {
     var origin = context.Request.Headers["Origin"].ToString();
 
-    if (!string.IsNullOrEmpty(origin) && origin != "https://localhost:7171")
+    // allowed browser origins come from appsettings Cors:AllowBlazorApp (was one hard-coded localhost address)
+    var allowedOrigins = app.Configuration.GetSection("Cors:AllowBlazorApp").Get<string[]>() ?? Array.Empty<string>();
+    if (!string.IsNullOrEmpty(origin) && !allowedOrigins.Contains(origin, StringComparer.OrdinalIgnoreCase))
     {
         context.Response.StatusCode = StatusCodes.Status403Forbidden;
         await context.Response.WriteAsync("Origin not allowed");

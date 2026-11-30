@@ -636,7 +636,7 @@ namespace Infrastructure.Services.V1
 
             // Table-valued parameter
             var VENDOR_DETAILSTable = new DataTable();
-            VENDOR_DETAILSTable.Columns.Add("VENDOR_CODE", typeof(int));
+            VENDOR_DETAILSTable.Columns.Add("VENDOR_CODE", typeof(string));   // VARCHAR in the TVP: int dropped leading zeros
             VENDOR_DETAILSTable.Columns.Add("EMAIL_IDS", typeof(string));
             foreach (var vd in req.Data.Where(a => a.IsInvalid == false).ToList())
             {
@@ -1014,7 +1014,8 @@ namespace Infrastructure.Services.V1
             parameters.Add("@CategoryIds", req.CategoryIds.Any() ? string.Join(",", req.CategoryIds) : null, DbType.String);
             parameters.Add("@ProductIds", req.ProductIds.Any() ? string.Join(",", req.ProductIds) : null, DbType.String);
             parameters.Add("@InspectorIds", req.InspectorIds.Any() ? string.Join(",", req.InspectorIds) : null, DbType.String);
-            parameters.Add("@Mrp", req.Mrp, DbType.Decimal);
+            // free-text MRP: anything that is not a number is ignored instead of failing the whole search
+            parameters.Add("@Mrp", decimal.TryParse(req.Mrp, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var mrp) ? mrp : (decimal?)null, DbType.Decimal);
             parameters.Add("@PONumber", req.PONumber, DbType.String);
             parameters.Add("@InspectionNumber", req.InspectionNumber, DbType.String);
             parameters.Add("@RequestType", req.RequestType, DbType.String);

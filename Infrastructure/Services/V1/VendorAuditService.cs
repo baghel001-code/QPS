@@ -50,7 +50,8 @@ namespace Infrastructure.Services.V1
                 parameters.Add("@GEN_ATTACHMENT_FIRST", req.GenAttachmentFirst, DbType.String);
                 parameters.Add("@GST_API_RAW_RESPONSE", req.GSTApiResponse, DbType.String);
                 parameters.Add("@IS_COMPLETE", req.IsComplete, DbType.Boolean);
-                parameters.Add("@REQ_STATUS", req.ReqStatus, DbType.String);
+                // blank = no status change; "" used to be saved as the status and skipped the edit-status check
+                parameters.Add("@REQ_STATUS", string.IsNullOrWhiteSpace(req.ReqStatus) ? null : req.ReqStatus.Trim(), DbType.String);
                 parameters.Add("@REJECTION_REASON", req.RejectionReason, DbType.String);
                 parameters.Add("@APPROVED_BY", req.ApprovedBy, DbType.Int32);
                 parameters.Add("@PROMOTE_TO_MASTER", req.PromoteToMaster, DbType.Boolean);
@@ -87,9 +88,11 @@ namespace Infrastructure.Services.V1
                     Res.recordId = parameters.Get<int>("RECORD_ID");
                 }
             }
-            catch
+            catch (Exception ex)
             {
-
+                // was an empty catch: a failed save was reported as success
+                Res.responseCode = 1;
+                Res.responseMessage = ex.Message;
             }
             return Res;
         }

@@ -84,9 +84,9 @@ namespace Infrastructure.Services.V1
             // Input parameters
             parameters.Add("@Id", req.Id, DbType.Int32);
             parameters.Add("@StrField", req.StrField, DbType.String);
-            parameters.Add("@Cmd", req.Cmd, DbType.String);
-            var Res = await _dapperHelper.ExecuteStoredProcedureListAsync<RoleList>("PRO_INSERT_UPDATE_USER_MASTER", null);
-            res = Res.ToList();
+            parameters.Add("@Cmd", "GET_ROLES_LIST", DbType.String);   // was the user-save procedure without parameters
+            var Res = await _dapperHelper.ExecuteStoredProcedureListAsync<RoleList>("PRO_USER_ROLE_MENUS", parameters);
+            res = Res?.ToList() ?? new();
             return res;
         }
     }

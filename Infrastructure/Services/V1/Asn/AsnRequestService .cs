@@ -84,7 +84,12 @@ namespace Infrastructure.Services.V1.Asn
                 parameters.Add("@GRC_VALUE", dto.GrcValue);
                 parameters.Add("@GRC_DATE", dto.GrcDate);
                 parameters.Add("@UPDATED_BY", dto.UpdatedBy);
+                parameters.Add("@ERROR_CODE", dbType: DbType.Int32, direction: ParameterDirection.Output);
+                parameters.Add("@ERROR_MESSAGE", dbType: DbType.String, size: 500, direction: ParameterDirection.Output);
                 await _dapperHelper.ExecuteStoredProcedureAsync(ProcName, parameters);
+                // the procedure reports "not found / not yet Completed" in its outputs; they were never read
+                if ((parameters.Get<int?>("@ERROR_CODE") ?? 0) != 0)
+                    throw new InvalidOperationException(parameters.Get<string>("@ERROR_MESSAGE"));
             }
 
             public async Task<AsnDetailsSummary> GetSummaryByPoAsync(string poNumber, CancellationToken ct = default)
@@ -133,12 +138,15 @@ namespace Infrastructure.Services.V1.Asn
                 var parameters = new DynamicParameters();
                 parameters.Add("@CMD", req.CMD);
                 parameters.Add("@CREATED_BY", req.UserId);
+                // the procedure filters by user type / code: without them every vendor saw all ASNs
+                parameters.Add("@USER_TYPE", req.UserType);
+                parameters.Add("@USER_CODE", req.UserCode);
 
                 var rows = await _dapperHelper.ExecuteStoredProcedureListAsync<AsnSummaryFlatRow>(ProcName, parameters);
 
                 return new PendingASNList
                 {
-                    asnSummaryFlatRows = rows.ToList(),
+                    asnSummaryFlatRows = rows?.ToList() ?? new(),
                 };
             }
 

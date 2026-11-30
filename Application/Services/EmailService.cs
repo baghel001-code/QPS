@@ -91,7 +91,8 @@ namespace Application.Services
                 {
                     // no data to attach — handle accordingly
                     _logger.LogWarning("No data available to export..");
-                    await MarkStatus(res.RecipientList[0].ID, CmdNames.Mark_Success);
+                    foreach (var r in res.RecipientList)   // all of them, not only the first
+                        await MarkStatus(r.ID, CmdNames.Mark_Success);
                     return;
                 }
                 // Send to each recipient independently — one failure must not block others
