@@ -298,3 +298,27 @@
     .qps-page .inspection-card .qpsbtn:hover {
         background-color: #b0006a !important;
     }
+
+/* ---------- section labels inside dialogs and forms (were outlined chips) ---------- */
+.qps-dialog-section {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    margin-top: 4px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--qps-line);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--qps-ink);
+}
+
+    .qps-dialog-section::before { /* small brand mark, like the strip under the top bar */
+        content: "";
+        width: 4px;
+        height: 16px;
+        border-radius: 2px;
+        background: linear-gradient(180deg, var(--qps-brand), var(--qps-blue));
+        flex: none;
+    }

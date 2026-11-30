@@ -321,7 +321,7 @@
                 <MudDivider Class="my-3" />
 
                 <!-- DEFECTS -->
-                <MudChip T="string" Variant="Variant.Outlined" Color="MudBlazor.Color.Secondary">Defects Observed </MudChip>
+                <div class="qps-dialog-section">Defects observed</div>
                 <MudTable T="DefectRowPdf" Items="_reportModel.Defects.OrderBy(d => d.SNo)" Hover="true" Dense="true" Bordered="true" Striped="true">
                     <ColGroup>
                         <col style="width:100px" />
