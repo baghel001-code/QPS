@@ -8,18 +8,9 @@
 @using ClosedXML.Excel
 @attribute [Authorize]
 
-<MudGrid Class="justify-end">
-    <MudItem>
-        <MudBreadcrumbs Items="_items">
-            <ItemTemplate Context="item">
-                <MudLink Href="@item.Href">@item.Text.ToUpper()</MudLink>
-            </ItemTemplate>
-        </MudBreadcrumbs>
-    </MudItem>
-</MudGrid>
-
-
-<MudButton OnClick="() => ExportToExcel()" StartIcon="@Icons.Material.Filled.Edit" Color="Color.Secondary" Variant="Variant.Text">Export to Excel</MudButton>
+<PageHeader Section="Inspection requests" Title="Failed inspections" Subtitle="Completed inspections with the result Fail.">
+    <MudButton OnClick="() => ExportToExcel()" StartIcon="@Icons.Material.Filled.Download" Color="Color.Secondary" Variant="Variant.Outlined">Export to Excel</MudButton>
+</PageHeader>
 <InspectionSearchBarFilterableMultiSelection Filter="_filter" OnSearch="HandleSearchMultiSelect" />
 <MudSpacer></MudSpacer>
 <MudTable Items="filteredPO" @ref="mudTable" Dense="true" FixedHeader="true" Height="700px" Loading="@IsLoading" RowsPerPage="@_filter.PageSize">
@@ -93,12 +84,6 @@
         ["Vendor"] = "",
         ["QA"] = "GET_INSPECTOR_WISE_FAILED_INSPECTIONS_REPORT"
     };
-    private List<BreadcrumbItem> _items = new List<BreadcrumbItem>
-    {
-        new BreadcrumbItem("Inspection Requests", href: "/FailedInspections",disabled: true),
-        new BreadcrumbItem("All Inspections", href: "#", disabled: true)
-    };
-
 }
 
 <style>
@@ -106,24 +91,7 @@
         max-height: 48vh;
     }
 </style>
-<style>
-    .mud-breadcrumbs {
-        padding: 12px 12px;
-    }
-
-    /* Target MudTable header row */
-    .mud-table thead tr th {
-        background-color: #ed008b !important;
-        color: #ffffff !important;
-        font-weight: bold !important;
-    }
-
-    .mud-table-cell {
-        padding-inline-start: 5px !important;
-        padding-inline-end: 5px !important;
-    }
-
-    .highlight {
+<style>.highlight {
         background-color: yellow;
         color: darkblue;
         font-weight: bold;

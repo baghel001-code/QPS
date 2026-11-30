@@ -14,23 +14,14 @@
 
 <AuthorizeView Policy="PPSAccess">
     <Authorized Context="user">
+        <Admin.Components.Shared.PageHeader Section="PPS" Title="PPS requests" Subtitle="Pre-production sample requests and their approval.">
+            @if (_CurrentUser.IsBuyer || _CurrentUser.IsAdmin || _CurrentUser.IsMerchandiser)
+            {
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="OpenAddDialog">Add request</MudButton>
+            }
+        </Admin.Components.Shared.PageHeader>
         <MudPaper Class="pa-4">
             <MudStack Spacing="2">
-
-                @if (_CurrentUser.IsBuyer || _CurrentUser.IsAdmin || _CurrentUser.IsMerchandiser)
-                {
-                    <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center">
-                        <MudText Typo="Typo.h5" Align="Align.Left">PPS Requests</MudText>
-                        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="OpenAddDialog">
-                            <MudIcon Icon="@Icons.Material.Filled.Add" /> Add Request
-                        </MudButton>
-                    </MudStack>
-                }
-                @if (_CurrentUser.IsQC || _CurrentUser.IsView)
-                {
-                    <MudText Typo="Typo.h5" Align="Align.Left" Class="mb-5">PPS Requests</MudText>
-
-                }
 
                 <MudPaper Class="p-4 mb-4" Outlined="true">
                     <MudGrid>
@@ -59,7 +50,7 @@
                                 <MudIcon Icon="@Icons.Material.Filled.FilterList" Class="mr-2" />
                                 Apply Filter
                             </MudButton>
-                            <MudButton Class="ml-2" Variant="Variant.Filled" Color="Color.Success" StartIcon="@Icons.Material.Filled.FileDownload" OnClick="DownloadExcel">Download Excel</MudButton>
+                            <MudButton Class="ml-2" Variant="Variant.Outlined" Color="Color.Secondary" StartIcon="@Icons.Material.Filled.FileDownload" OnClick="DownloadExcel">Download Excel</MudButton>
 
                         </MudItem>
 
@@ -395,24 +386,7 @@
         return (MarkupString)result;
     }
 }
-<style>
-    .mud-breadcrumbs {
-        padding: 12px 12px;
-    }
-
-    /* Target MudTable header row */
-    .mud-table thead tr th {
-        background-color: #ed008b !important;
-        color: #ffffff !important;
-        font-weight: bold !important;
-    }
-
-    .mud-table-cell {
-        padding-inline-start: 5px !important;
-        padding-inline-end: 5px !important;
-    }
-
-    .highlight {
+<style>.highlight {
         background-color: yellow;
         color: darkblue;
         font-weight: bold;

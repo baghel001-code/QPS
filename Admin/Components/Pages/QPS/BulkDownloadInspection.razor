@@ -4,16 +4,13 @@
 @attribute [Authorize]
 @* internal page: employees only (vendors could open it by typing the URL) *@
 @attribute [Authorize(Policy = Admin.Auth.AppPolicies.Employee)]
-<MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="mt-4">
+<Admin.Components.Shared.PageHeader Section="Inspection requests" Title="Bulk PDF download"
+                                    Subtitle="@($"{_allInspections.Count} completed inspections, downloaded in batches.")" />
+<div>
 
     <MudPaper Elevation="2" Class="pa-4 mb-4">
         <div class="d-flex align-center justify-space-between flex-wrap ga-4">
-            <div>
-                <MudText Typo="Typo.h5">Bulk PDF Download</MudText>
-                <MudText Typo="Typo.body2" Color="Color.Secondary">
-                    @_allInspections.Count total inspections found
-                </MudText>
-            </div>
+            <MudText Typo="Typo.subtitle1"><b>Batches</b></MudText>
 
             <div class="d-flex align-center ga-3">
                 <MudSelect T="int" Value="_batchSize" ValueChanged="OnBatchSizeChanged"
@@ -107,7 +104,7 @@
         }
     </MudGrid>
 
-</MudContainer>
+</div>
 
 <style>
     .border-success {

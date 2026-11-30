@@ -10,27 +10,19 @@
 @attribute [Authorize(Policy = "VendorMgtAccess")]
 @inject IFetchMasterList _fetchMasterList
 @inject INotifier<VendorAccountModel> VendorNotifier
-<MudGrid Class="justify-end">
-    <MudItem>
-        <MudBreadcrumbs Items="_items">
-            <ItemTemplate Context="item">
-                <MudLink Href="@item.Href">@item.Text.ToUpper()</MudLink>
-            </ItemTemplate>
-        </MudBreadcrumbs>
-    </MudItem>
-</MudGrid>
-@if (_CurrentUser.IsQAAdmin || _CurrentUser.IsQAM)
-{
-    <MudStack Row="true" AlignItems="AlignItems.End" Justify="Justify.FlexEnd" Class="mb-2">
+<PageHeader Section="Vendor management" Title="Vendor onboarding" Subtitle="Upload vendor lists from Excel and approve the accounts.">
+    @if (_CurrentUser.IsQAAdmin || _CurrentUser.IsQAM)
+    {
         <MudTooltip Text="Vendor onboard by excel upload.">
-            <MudButton OnClick="OpenUploadDialog" StartIcon="@Icons.Material.Filled.UploadFile" Variant="Variant.Filled" Color="Color.Success">
+            <MudButton OnClick="OpenUploadDialog" StartIcon="@Icons.Material.Filled.UploadFile" Variant="Variant.Filled" Color="Color.Primary">
                 Upload an Excel file
             </MudButton>
         </MudTooltip>
-
-    </MudStack>
-    <MudSpacer />
-    <MudChip T="string" Variant="Variant.Outlined" Color="Color.Secondary">Excel History - [ Total Records : @ExcelsHistory.Count ]</MudChip>
+    }
+</PageHeader>
+@if (_CurrentUser.IsQAAdmin || _CurrentUser.IsQAM)
+{
+    <div class="qps-section-title">Excel uploads <span class="qps-count">@ExcelsHistory.Count</span></div>
     <MudTable T="VendorExcelModel" Items="ExcelsHistory" @ref="mudTable" Dense="true" FixedHeader="true" Height="150px">
         <HeaderContent>
             <MudTh>SNo.</MudTh>
@@ -70,7 +62,7 @@
 }
 <MudSpacer />
 
-<MudChip T="string" Variant="Variant.Outlined" Color="Color.Secondary">To be approved vendor list - [ @Vendors.Count ] </MudChip>
+<div class="qps-section-title">Vendors to approve <span class="qps-count">@Vendors.Count</span></div>
 <MudTable T="VendorExcelDataModel" Items="Vendors" @ref="mudTableD" Dense="true" FixedHeader="true" Height="300px">
     <HeaderContent>
         <MudTh>
@@ -136,7 +128,7 @@
 <Loader IsVisible="@IsLoading" />
 
 <MudSpacer />
-<MudChip T="string" Variant="Variant.Outlined" Color="Color.Secondary">Approved vendor list - [ @VendorA.Count ] </MudChip>
+<div class="qps-section-title">Approved vendors <span class="qps-count">@VendorA.Count</span></div>
 <MudTable T="VendorExcelDataModel" Items="VendorA" @ref="mudTableA" Dense="true" FixedHeader="true" Height="300px">
     <HeaderContent>
         <MudTh>SNo.</MudTh>
@@ -234,12 +226,6 @@
     private int currentPage = 0; // Current page index
 
     private Modules modules;
-    private List<BreadcrumbItem> _items = new List<BreadcrumbItem>
-    {
-        new BreadcrumbItem("Home", href: "/V1/Login2BsrAccount"),
-        new BreadcrumbItem("Vendor Onboarding", href: "#", disabled: true)
-    };
-
     protected override async Task OnUserInitializedAsync()
     {
         await GetVendors();
@@ -476,24 +462,7 @@
         max-height: 48vh;
     }
 </style>
-<style>
-    .mud-breadcrumbs {
-        padding: 12px 12px;
-    }
-
-    /* Target MudTable header row */
-    .mud-table thead tr th {
-        background-color: #ed008b !important;
-        color: #ffffff !important;
-        font-weight: bold !important;
-    }
-
-    .mud-table-cell {
-        padding-inline-start: 5px !important;
-        padding-inline-end: 5px !important;
-    }
-
-    .highlight {
+<style>.highlight {
         background-color: yellow;
         color: darkblue;
         font-weight: bold;

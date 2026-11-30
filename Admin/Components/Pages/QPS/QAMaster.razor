@@ -1,25 +1,17 @@
 ﻿@inherits QpsPageBase
 @page "/QAMaster"
+@using Admin.Components.Shared
 @using Admin.Components.UIControls
 @using Admin.Components.UIControls.BaseComponents
 @using Application.Interfaces.V1.User
 @attribute [Authorize(Policy = "InspectionRequestAccess")]
 @* internal page: employees only (vendors could open it by typing the URL) *@
 @attribute [Authorize(Policy = Admin.Auth.AppPolicies.Employee)]
-<MudGrid Class="justify-end">
-    <MudItem>
-        <MudBreadcrumbs Items="_items">
-            <ItemTemplate Context="item">
-                <MudLink Href="@item.Href">@item.Text.ToUpper()</MudLink>
-            </ItemTemplate>
-        </MudBreadcrumbs>
-    </MudItem>
-</MudGrid>
-<MudStack Row="true" AlignItems="AlignItems.End" Justify="Justify.FlexEnd" Class="mb-2">
-    <MudButton OnClick="() => OpenRoleDialog()" StartIcon="@Icons.Material.Filled.Add" Variant="Variant.Filled" Color="Color.Secondary">
+<PageHeader Section="Master data" Title="QA locations" Subtitle="QA inspectors and the regions they cover.">
+    <MudButton OnClick="() => OpenRoleDialog()" StartIcon="@Icons.Material.Filled.Add" Variant="Variant.Filled" Color="Color.Primary">
         Add New QA
     </MudButton>
-</MudStack>
+</PageHeader>
 <MudTable Items="filteredUsers" @ref="mudTable" Dense="true">
     <ToolBarContent>
         <MudSpacer />
@@ -83,12 +75,6 @@
     private int currentPage = 0; // Current page index
 
     private Modules modules;
-    private List<BreadcrumbItem> _items = new List<BreadcrumbItem>
-    {
-        new BreadcrumbItem("Home", href: "#"),
-        new BreadcrumbItem("QA List", href: "#", disabled: true)
-    };
-
     protected override async Task OnUserInitializedAsync()
     {
         await GetUsers();

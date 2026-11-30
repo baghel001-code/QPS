@@ -74,7 +74,7 @@
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="Save" Color="Color.Primary" Disabled="@(!CanSave)" Variant="Variant.Filled">Update</MudButton>
-        <MudButton OnClick="Cancel" Color="Color.Error" Variant="Variant.Filled">Cancel</MudButton>
+        <MudButton OnClick="Cancel" Color="Color.Default" Variant="Variant.Outlined">Cancel</MudButton>
         @*  @if (IsQAAdmin)
         {
             <MudButton OnClick="SaveFinalize" Color="Color.Primary" Disabled="@(!CanSave)" Variant="Variant.Filled">Freeze</MudButton>
@@ -376,18 +376,7 @@
 }
 
 
-<style>
-
-    .mud-dialog-title {
-        color: white !important;
-        background: linear-gradient(to right, #0e6cb1, #ffffff) !important;
-    }
-
-    .mud-dialog-actions {
-        background: linear-gradient(to right, #3b7ed12b, #ffffff) !important
-    }
-
-    .bg-finalized {
+<style>.bg-finalized {
         background-color: #FFF3E0 !important;
     }
 

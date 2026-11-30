@@ -66,7 +66,7 @@
         <MudButton Color="Color.Primary" OnClick="@OpenFilePickerAsync" Variant="Variant.Filled"> Open file picker </MudButton>
         <MudButton Color="Color.Success" Disabled="@(_model.Files == null)" OnClick="@Upload" Variant="Variant.Filled"> Upload </MudButton>
         <MudButton Color="Color.Warning" Disabled="@(_model.Files == null)" OnClick="@ClearAsync" Variant="Variant.Filled"> Clear </MudButton>
-        <MudButton Color="Color.Error" OnClick="@CloseDialog" Variant="Variant.Filled"> Close </MudButton>
+        <MudButton Color="Color.Default" OnClick="@CloseDialog" Variant="Variant.Outlined"> Close </MudButton>
     </DialogActions>
 </MudDialog>
 <Loader IsVisible="@IsLoading" />

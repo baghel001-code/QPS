@@ -1,6 +1,7 @@
 ﻿@inherits DashboardBase
 @page "/PendingInspectionListNew"
 @using Admin.Components.Shared
+@using Admin.Components.Dashboard
 @using Admin.Components.UIControls
 @using System.Security.Claims
 @using Admin.Components.UIControls.BaseComponents
@@ -8,19 +9,17 @@
 @using ClosedXML.Excel
 @attribute [Authorize]
 
-<MudGrid Class="justify-end">
-    <MudItem>
-        <MudBreadcrumbs Items="_items">
-            <ItemTemplate Context="item">
-                <MudLink Href="@item.Href">@item.Text.ToUpper()</MudLink>
-            </ItemTemplate>
-        </MudBreadcrumbs>
-    </MudItem>
-</MudGrid>
-
+<PageHeader Section="Inspection requests" Title="Pending inspections" Subtitle="Requests still waiting for a date of inspection or a QA.">
+    @if (!(_CurrentUser.IsQAM || _CurrentUser.IsQAAdmin))
+    {
+        <MudButton OnClick="() => ExportToExcel()" StartIcon="@Icons.Material.Filled.Download" Color="Color.Secondary" Variant="Variant.Outlined">Export to Excel</MudButton>
+    }
+</PageHeader>
 @if (_CurrentUser.IsQAM || _CurrentUser.IsQAAdmin)
 {
-    <MudChip T="string" Variant="Variant.Outlined" Color="Color.Primary">Total Pending Inspection Request :<b> @dashboardDateSummary.Sum(i => i.TotalRequests)</b></MudChip>
+    <div class="qps-kpis qps-kpis-fill">
+        <KpiTile Label="Pending inspection requests" Value="@dashboardDateSummary.Sum(i => i.TotalRequests).ToString()" Icon="@Icons.Material.Outlined.PendingActions" Tone="amber" />
+    </div>
     <MudGrid Class="justify-content-evenly">
 
         @foreach (var item in dashboardDateSummary)
@@ -40,7 +39,6 @@
 }
 else
 {
-    <MudButton OnClick="() => ExportToExcel()" StartIcon="@Icons.Material.Filled.Edit" Color="Color.Secondary" Variant="Variant.Text">Export to Excel</MudButton>
     <InspectionSearchBarFilterableMultiSelection Filter="_filter" OnSearch="HandleSearchMultiSelect" IsInspectorDisabled="_CurrentUser.IsVendor" />
     <MudSpacer></MudSpacer>
     <MudTable Items="filteredPO" @ref="mudTable" Dense="true" FixedHeader="true" Height="700px" Loading="@IsLoading" RowsPerPage="@_filter.PageSize">
@@ -125,12 +123,6 @@ else
         ["Vendor"] = "GET_VENDOR_WISE_ALL_RECEIVED_PENDING_ONGOING_INSPECTIONS",
         ["QA"] = "GET_QA_WISE_INSPECTIONS_ALL_RECEIVED_PENDING_ONGOING_INSPECTIONS"
     };
-    private List<BreadcrumbItem> _items = new List<BreadcrumbItem>
-    {
-        new BreadcrumbItem("All Inspection Requests", href: "/AllRecPenOngInspections",disabled: true),
-        new BreadcrumbItem("Pending Inspections", href: "#", disabled: true)
-    };
-
 }
 
 <style>
@@ -138,24 +130,7 @@ else
         max-height: 48vh;
     }
 </style>
-<style>
-    .mud-breadcrumbs {
-        padding: 12px 12px;
-    }
-
-    /* Target MudTable header row */
-    .mud-table thead tr th {
-        background-color: #ed008b !important;
-        color: #ffffff !important;
-        font-weight: bold !important;
-    }
-
-    .mud-table-cell {
-        padding-inline-start: 5px !important;
-        padding-inline-end: 5px !important;
-    }
-
-    .highlight {
+<style>.highlight {
         background-color: yellow;
         color: darkblue;
         font-weight: bold;

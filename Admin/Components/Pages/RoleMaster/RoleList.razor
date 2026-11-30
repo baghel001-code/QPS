@@ -1,25 +1,16 @@
 ﻿@inherits QpsPageBase
 @page "/Role-Master"
+@using Admin.Components.Shared
 @using Admin.Components.UIControls.BaseComponents
 @attribute [Authorize]
 @* internal page: employees only (vendors could open it by typing the URL) *@
 @attribute [Authorize(Policy = Admin.Auth.AppPolicies.Employee)]
-<MudGrid Class="justify-end">
-            <MudItem>
-                <MudBreadcrumbs Items="_items">
-                    <ItemTemplate Context="item">
-                        <MudLink Href="@item.Href">@item.Text.ToUpper()</MudLink>
-                    </ItemTemplate>
-                </MudBreadcrumbs>
-            </MudItem>
-        </MudGrid>
-<h3>Role Master</h3>
-<MudStack Row="true" AlignItems="AlignItems.End" Justify="Justify.FlexEnd">
-<MudButton OnClick="() => OpenRoleDialog()" StartIcon="@Icons.Material.Filled.Add" Variant="Variant.Filled" Color="Color.Secondary">
-    Add New Role
-</MudButton>
-    </MudStack>
-  <br />
+<PageHeader Section="Settings" Title="User roles" Subtitle="Roles and the menus they open.">
+    <MudButton OnClick="() => OpenRoleDialog()" StartIcon="@Icons.Material.Filled.Add" Variant="Variant.Filled" Color="Color.Primary">
+        Add New Role
+    </MudButton>
+
+</PageHeader>
 <MudTable Items="filteredRoles" @ref="mudTable">
     <ToolBarContent>
         <MudSpacer />
@@ -61,11 +52,6 @@
     private int pageSize = 5; // Items per page
     private int currentPage = 0; // Current page index
     private Modules modules;
-    private List<BreadcrumbItem> _items = new List<BreadcrumbItem>
-    {
-        new BreadcrumbItem("Home", href: "/V1/Login2BsrAccount"),
-        new BreadcrumbItem("Role List", href: "#", disabled: true)
-    };
     protected override async Task OnUserInitializedAsync()
     {
         modules = await MenuService.GetModules();

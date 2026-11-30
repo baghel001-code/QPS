@@ -1,0 +1,26 @@
+@* Page heading in the dashboard style: section label, title, optional subtitle, and actions on the right.
+   <PageHeader Section="Master data" Title="Colour codes" Subtitle="...">  <MudButton .../>  </PageHeader> *@
+<header class="qps-dash-header qps-page-header">
+    <div>
+        @if (!string.IsNullOrEmpty(Section))
+        {
+            <div class="qps-dash-greeting">@Section</div>
+        }
+        <h1 class="qps-dash-title">@Title</h1>
+        @if (!string.IsNullOrEmpty(Subtitle))
+        {
+            <p class="qps-dash-sub">@Subtitle</p>
+        }
+    </div>
+    @if (ChildContent is not null)
+    {
+        <div class="qps-dash-actions">@ChildContent</div>
+    }
+</header>
+
+@code {
+    [Parameter] public string? Section { get; set; }
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? Subtitle { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

@@ -51,9 +51,9 @@
     </DialogContent>
 
     <DialogActions>
-        <MudButton OnClick="Save" Color="MudBlazor.Color.Secondary" Variant="Variant.Filled" Disabled="@_isSubmitting" StartIcon="@Icons.Material.Filled.Save">Save</MudButton>
-        <MudButton OnClick="Submit" Color="MudBlazor.Color.Success" Variant="Variant.Filled" Disabled="@_isSubmitting" StartIcon="@Icons.Material.Filled.CheckCircle">Submit</MudButton>
-        <MudButton OnClick="Cancel" Color="MudBlazor.Color.Error" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Cancel">Cancel</MudButton>
+        <MudButton OnClick="Save" Color="MudBlazor.Color.Primary" Variant="Variant.Filled" Disabled="@_isSubmitting" StartIcon="@Icons.Material.Filled.Save">Save</MudButton>
+        <MudButton OnClick="Submit" Color="MudBlazor.Color.Primary" Variant="Variant.Filled" Disabled="@_isSubmitting" StartIcon="@Icons.Material.Filled.CheckCircle">Submit</MudButton>
+        <MudButton OnClick="Cancel" Color="MudBlazor.Color.Default" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Cancel">Cancel</MudButton>
     </DialogActions>
 </MudDialog>
 <Loader IsVisible="@_gstLoading" />
@@ -761,23 +761,7 @@
     }
 }
 
-<style>
-    .mud-dialog-title {
-        color: white !important;
-        background: linear-gradient(to right, #0e6cb1, #ffffff) !important;
-    }
-
-    .mud-dialog-actions {
-        background: linear-gradient(to right, #3b7ed12b, #ffffff) !important;
-    }
-
-    .mud-simple-table thead th {
-        background-color: #ed008b !important;
-        color: white !important;
-        font-weight: bold !important;
-    }
-
-    .mud-simple-table.mud-table-dense * tr td,
+<style>.mud-simple-table.mud-table-dense * tr td,
     .mud-simple-table.mud-table-dense * tr th {
         padding: 4px 6px;
     }

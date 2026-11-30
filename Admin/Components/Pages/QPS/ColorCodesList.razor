@@ -8,24 +8,14 @@
 @* internal page: employees only (vendors could open it by typing the URL) *@
 @attribute [Authorize(Policy = Admin.Auth.AppPolicies.Employee)]
 
-<MudGrid Class="justify-end">
-    <MudItem>
-        <MudBreadcrumbs Items="_items">
-            <ItemTemplate Context="item">
-                <MudLink Href="@item.Href">@item.Text.ToUpper()</MudLink>
-            </ItemTemplate>
-        </MudBreadcrumbs>
-    </MudItem>
-</MudGrid>
-
-<MudStack Row="true" AlignItems="AlignItems.End" Justify="Justify.FlexEnd" Class="mb-2">
+<PageHeader Section="Master data" Title="Colour codes" Subtitle="Colour codes used to grade inspection results.">
     @if (_CurrentUser.IsQAAdmin)
     {
-        <MudButton OnClick="() => OpenRoleDialog()" StartIcon="@Icons.Material.Filled.Add" Variant="Variant.Filled" Color="Color.Secondary">
+        <MudButton OnClick="() => OpenRoleDialog()" StartIcon="@Icons.Material.Filled.Add" Variant="Variant.Filled" Color="Color.Primary">
             Add New
         </MudButton>
     }
-</MudStack>
+</PageHeader>
 <MudTable Items="filteredPO" @ref="mudTable" Dense="true">
     <ToolBarContent>
         <MudSpacer />
@@ -79,12 +69,6 @@
         pageSize * 5
     };
     private int currentPage = 0; // Current page index
-    private List<BreadcrumbItem> _items = new List<BreadcrumbItem>
-    {
-        new BreadcrumbItem("Home", href: "/InspectionList"),
-        new BreadcrumbItem("PO List", href: "#", disabled: true)
-    };
-
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
@@ -191,13 +175,6 @@
         max-height: 48vh;
     }
 
-    .mud-table th {
-        background-color: #d92160;
-        color: white !important;
-        font-weight: bold !important;
-        font-size: 15px;
-    }
-
     .inspection-grid {
         display: grid;
         grid-auto-flow: column; /* 👈 column-first */
@@ -205,16 +182,5 @@
         gap: 16px;
     }
 </style>
-<style>
 
-    .mud-dialog-title {
-        color: white !important;
-        background: linear-gradient(to right, #0e6cb1, #ffffff) !important;
-    }
-
-    .mud-dialog-actions {
-        background: linear-gradient(to right, #3b7ed12b, #ffffff) !important
-    }
-
-</style>
 

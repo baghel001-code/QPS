@@ -6,16 +6,8 @@
 @* internal page: employees only (vendors could open it by typing the URL) *@
 @attribute [Authorize(Policy = Admin.Auth.AppPolicies.Employee)]
 
-<MudGrid Class="justify-end">
-    <MudItem>
-        <MudBreadcrumbs Items="_items">
-            <ItemTemplate Context="item">
-                <MudLink Href="@item.Href">@item.Text.ToUpper()</MudLink>
-            </ItemTemplate>
-        </MudBreadcrumbs>
-    </MudItem>
-</MudGrid>
-<MudChip T="string" Variant="Variant.Outlined" Color="Color.Primary">Existing Vendor List - [ @VendorA.Count ] </MudChip>
+<PageHeader Section="Audit requests" Title="Old vendors" Subtitle="Existing vendors and the approval of their audits." />
+<div class="qps-section-title">Existing vendors <span class="qps-count">@VendorA.Count</span></div>
 <MudTable T="VendorExcelDataModel" Items="VendorA" @ref="mudTableA" Dense="true" FixedHeader="true" Height="300px">
     <HeaderContent>
         <MudTh>SNo.</MudTh>
@@ -94,13 +86,6 @@
     private bool IsVendor;
     private int User_Id = 0;
     private List<string> QAMADMINRGN = new();
-    private List<BreadcrumbItem> _items = new List<BreadcrumbItem>
-    {
-        new BreadcrumbItem("Home", href: "#"),
-        new BreadcrumbItem("Old Vendor List", href: "#", disabled: true)
-    };
-
-
     protected override async Task OnInitializedAsync()
     {
         try
@@ -275,13 +260,6 @@
         max-height: 48vh;
     }
 
-    .mud-table th {
-        background-color: #d92160;
-        color: white !important;
-        font-weight: bold !important;
-        font-size: 15px;
-    }
-
     .inspection-grid {
         display: grid;
         grid-auto-flow: column; /* 👈 column-first */
@@ -289,36 +267,8 @@
         gap: 16px;
     }
 </style>
-<style>
 
-    .mud-dialog-title {
-        color: white !important;
-        background: linear-gradient(to right, #0e6cb1, #ffffff) !important;
-    }
-
-    .mud-dialog-actions {
-        background: linear-gradient(to right, #3b7ed12b, #ffffff) !important
-    }
-
-</style>
-<style>
-    .mud-breadcrumbs {
-        padding: 12px 12px;
-    }
-
-    /* Target MudTable header row */
-    .mud-table thead tr th {
-        background-color: #ed008b !important;
-        color: #ffffff !important;
-        font-weight: bold !important;
-    }
-
-    .mud-table-cell {
-        padding-inline-start: 5px !important;
-        padding-inline-end: 5px !important;
-    }
-
-    .highlight {
+<style>.highlight {
         background-color: yellow;
         color: darkblue;
         font-weight: bold;

@@ -828,15 +828,15 @@
         <MudButton OnClick="ViewReport" Color="MudBlazor.Color.Transparent" Variant="Variant.Outlined">Preview</MudButton>
         @if (!isShow || _CurrentUser.IsQAAdmin || _CurrentUser.IsQAM)
         {
-            <MudButton OnClick="Save" Color="MudBlazor.Color.Secondary" Variant="Variant.Filled" Disabled="@isSubmitting">Save</MudButton>
-            <MudButton OnClick="Submit" Color="MudBlazor.Color.Success" Variant="Variant.Filled" Disabled="@isSubmitting">Submit</MudButton>
+            <MudButton OnClick="Save" Color="MudBlazor.Color.Primary" Variant="Variant.Filled" Disabled="@isSubmitting">Save</MudButton>
+            <MudButton OnClick="Submit" Color="MudBlazor.Color.Primary" Variant="Variant.Filled" Disabled="@isSubmitting">Submit</MudButton>
         }
         @* Reset re-opens a completed report: QA Admin (1008) only, also enforced in SP_SAVE_INSPECTION *@
         @if (_CurrentUser.IsQAAdmin)
         {
-            <MudButton OnClick="Reset" Color="MudBlazor.Color.Secondary" Variant="Variant.Filled" Disabled="@isSubmitting">Reset</MudButton>
+            <MudButton OnClick="Reset" Color="MudBlazor.Color.Default" Variant="Variant.Outlined" Disabled="@isSubmitting">Reset</MudButton>
         }
-        <MudButton OnClick="CloseDialog" Color="MudBlazor.Color.Error" Variant="Variant.Filled">Cancel</MudButton>
+        <MudButton OnClick="CloseDialog" Color="MudBlazor.Color.Default" Variant="Variant.Outlined">Cancel</MudButton>
     </DialogActions>
 </MudDialog>
 <Loader IsVisible="@IsLoading" />
@@ -2403,10 +2403,6 @@
         border-width: 2px;
     }
 
-    .mud-breadcrumbs {
-        padding: 12px 12px;
-    }
-
     .floating-search-btn {
         position: fixed;
         top: 50%;
@@ -2508,10 +2504,6 @@
         margin-bottom: 20px !important;
     }
 
-    .mud-link {
-        font-size: 0.8rem !important;
-    }
-
     .mud-list-item-multiselect-extended.mud-list-item-multiselect-checkbox-extended {
         padding-inline-end: 0px;
     }
@@ -2564,48 +2556,10 @@
         user-select: none; /* Prevent text selection */
     }
 
-    .mud-dialog-title {
-        border-bottom: 1px solid #1413140d;
-    }
-
-    .mud-dialog-actions {
-        border-top: 1px solid #1413140d;
-    }
-
     .mud-dialog-content {
         padding-top: 1.5rem !important;
         padding-bottom: 1.5rem !important;
     }
 
-    .mud-dialog-title {
-        padding: 11px !important;
-    }
+    </style>
 
-    .mud-message-box__yes-button {
-        color: white !important;
-        background-color: green !important;
-    }
-
-    .mud-message-box__cancel-button {
-        color: white !important;
-        background-color: red !important;
-    }
-
-    .mud-message-box .mud-dialog-actions {
-        display: flex;
-        flex-direction: row-reverse;
-        justify-content: flex-start;
-    }
-</style>
-<style>
-
-    .mud-dialog-title {
-        color: white !important;
-        background: linear-gradient(to right, #0e6cb1, #ffffff) !important;
-    }
-
-    .mud-dialog-actions {
-        background: linear-gradient(to right, #3b7ed12b, #ffffff) !important
-    }
-
-</style>

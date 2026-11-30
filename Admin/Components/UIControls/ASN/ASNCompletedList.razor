@@ -10,15 +10,7 @@
 @using ClosedXML.Excel
 @attribute [Authorize(Policy = "ASNAccess")]
 
-<MudGrid Class="justify-end">
-    <MudItem>
-        <MudBreadcrumbs Items="_items">
-            <ItemTemplate Context="item">
-                <MudLink Href="@item.Href">@item.Text.ToUpper()</MudLink>
-            </ItemTemplate>
-        </MudBreadcrumbs>
-    </MudItem>
-</MudGrid>
+<PageHeader Section="ASN" Title="ASN generated" Subtitle="ASN requests with an ASN number, and their GRC details." />
 <MudTable Items="@_completedRows" Loading="@IsLoading" Dense="true" FixedHeader="true" Height="1200px" Hover="true" Elevation="0" Class="mt-2">
     <HeaderContent>
         <MudTh>S.No.</MudTh>
@@ -83,12 +75,6 @@
 @code {
     [Inject] protected IDialogService _DialogService { get; set; } = default!;
     [Inject] protected InspectionDialogLauncherFactory _LauncherFactory { get; set; } = default!;
-    private List<BreadcrumbItem> _items = new List<BreadcrumbItem>
-    {
-        new BreadcrumbItem("All ASN Generated", href: "/AsnGenList",disabled: true),
-        new BreadcrumbItem("Pending Request", href: "#", disabled: true)
-    };
-
     private List<AsnSummaryFlatRow> _completedRows = new();
     protected bool IsLoading = false;
 
@@ -135,24 +121,7 @@
             box-shadow: var(--mud-elevation-3);
         }
 </style>
-<style>
-    .mud-breadcrumbs {
-        padding: 12px 12px;
-    }
-
-    /* Target MudTable header row */
-    .mud-table thead tr th {
-        background-color: #ed008b !important;
-        color: #ffffff !important;
-        font-weight: bold !important;
-    }
-
-    .mud-table-cell {
-        padding-inline-start: 5px !important;
-        padding-inline-end: 5px !important;
-    }
-
-    .highlight {
+<style>.highlight {
         background-color: yellow;
         color: darkblue;
         font-weight: bold;

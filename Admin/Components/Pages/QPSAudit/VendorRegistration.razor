@@ -7,26 +7,14 @@
 @* internal page: employees only (vendors could open it by typing the URL) *@
 @attribute [Authorize(Policy = Admin.Auth.AppPolicies.Employee)]
 
-<MudGrid Class="justify-end">
-    <MudItem>
-        <MudBreadcrumbs Items="_items">
-            <ItemTemplate Context="item">
-                <MudLink Href="@item.Href">@item.Text.ToUpper()</MudLink>
-            </ItemTemplate>
-        </MudBreadcrumbs>
-    </MudItem>
-</MudGrid>
-<MudStack Row="true" AlignItems="AlignItems.End" Justify="Justify.FlexEnd" Class="mb-2">
-
-    <MudButton OnClick="() => OpenRoleDialog()" StartIcon="@Icons.Material.Filled.Add" Variant="Variant.Filled" Color="Color.Secondary">
+<PageHeader Section="Audit requests" Title="New vendors" Subtitle="Factory audit requests for vendors that are not yet in the vendor master.">
+    <MudButton OnClick="() => OpenRoleDialog()" StartIcon="@Icons.Material.Filled.Add" Variant="Variant.Filled" Color="Color.Primary">
         Create New Vendor Audit Request
     </MudButton>
-
-</MudStack>
-
+</PageHeader>
 <MudTable Items="filteredPO" @ref="mudTable" Dense="true" Loading="@IsLoading">
     <ToolBarContent>
-        <MudChip T="string" Variant="Variant.Outlined" Color="Color.Secondary">New Vendor List - [ @filteredPO.Count ] </MudChip>
+        <div class="qps-section-title">Audit requests <span class="qps-count">@filteredPO.Count</span></div>
         <MudSpacer />
         <MudTextField T="string" Value="@searchQuery" ValueChanged="OnSearchChanged" Placeholder="Search" Adornment="Adornment.Start"
                       AdornmentIcon="@Icons.Material.Filled.Search" IconSize="Size.Medium" Class="mt-0"></MudTextField>
@@ -106,13 +94,6 @@
     private bool IsVendor;
     private int User_Id = 0;
     private List<string> QAMADMINRGN = new();
-    private List<BreadcrumbItem> _items = new List<BreadcrumbItem>
-    {
-        new BreadcrumbItem("Home", href: "#"),
-        new BreadcrumbItem("New Vendor List", href: "#", disabled: true)
-    };
-
-
     protected override async Task OnInitializedAsync()
     {
         try
@@ -315,13 +296,6 @@
         max-height: 48vh;
     }
 
-    .mud-table th {
-        background-color: #d92160;
-        color: white !important;
-        font-weight: bold !important;
-        font-size: 15px;
-    }
-
     .inspection-grid {
         display: grid;
         grid-auto-flow: column; /* 👈 column-first */
@@ -329,36 +303,8 @@
         gap: 16px;
     }
 </style>
-<style>
 
-    .mud-dialog-title {
-        color: white !important;
-        background: linear-gradient(to right, #0e6cb1, #ffffff) !important;
-    }
-
-    .mud-dialog-actions {
-        background: linear-gradient(to right, #3b7ed12b, #ffffff) !important
-    }
-
-</style>
-<style>
-    .mud-breadcrumbs {
-        padding: 12px 12px;
-    }
-
-    /* Target MudTable header row */
-    .mud-table thead tr th {
-        background-color: #ed008b !important;
-        color: #ffffff !important;
-        font-weight: bold !important;
-    }
-
-    .mud-table-cell {
-        padding-inline-start: 5px !important;
-        padding-inline-end: 5px !important;
-    }
-
-    .highlight {
+<style>.highlight {
         background-color: yellow;
         color: darkblue;
         font-weight: bold;

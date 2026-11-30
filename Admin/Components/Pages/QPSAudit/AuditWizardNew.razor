@@ -16,26 +16,8 @@
 
 <div class="wizard-shell">
 
-    <div class="wizard-top-bar">
-        <div class="wizard-brand">
-            <span>
-                @*  🏭 *@
-                <MudStack Spacing="1" AlignItems="AlignItems.Start">
-                    <MudImage Src="resources/vishal-mega-mart-logo.png" Alt="Vishal Mega Mart Logo" style="width:200px" />
-                </MudStack>
-            </span>
-            <div>
-                <h1>Vishal Mega Mart Limited – Factory Technical Audit</h1>
-                <h1>APPARELS</h1>
-                <p>Fill all sections. Auto-saved on every step.</p>
-            </div>
-            @*  <div style="text-align:center">
-                <h1>Vishal Mega Mart</h1>
-                <h1>Factory Evaluation Form - Technical</h1>
-                <h1>APPARELS</h1>
-                <p>Fill all sections. Auto-saved on every step.</p>
-            </div> *@
-        </div>
+    <Admin.Components.Shared.PageHeader Section="Audit requests" Title="Factory technical audit"
+                                        Subtitle="Apparels. Fill in all sections; every step is saved as you go.">
         @if (!string.IsNullOrEmpty(AuditStateSvc.State.AuditCode))
         {
             <div class="audit-id-chip">
@@ -44,7 +26,7 @@
                 <span class="status-pill @StatusCss(AuditStateSvc.State.StatusName)">@AuditStateSvc.State.StatusName</span>
             </div>
         }
-    </div>
+    </Admin.Components.Shared.PageHeader>
 
     <div class="group-tabs">
         @foreach (var (group, steps) in StepGroups)

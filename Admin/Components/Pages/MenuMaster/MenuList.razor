@@ -1,24 +1,14 @@
 ﻿@page "/Menu-Master"
+@using Admin.Components.Shared
 @attribute [Authorize]
 @* internal page: employees only (vendors could open it by typing the URL) *@
 @attribute [Authorize(Policy = Admin.Auth.AppPolicies.Employee)]
 @implements IDisposable
-<MudGrid Class="justify-end">
-            <MudItem>
-                <MudBreadcrumbs Items="_items">
-                    <ItemTemplate Context="item">
-                        <MudLink Href="@item.Href">@item.Text.ToUpper()</MudLink>
-                    </ItemTemplate>
-                </MudBreadcrumbs>
-            </MudItem>
-        </MudGrid>
-<h3>Menu Master</h3>
-<MudStack Row="true" AlignItems="AlignItems.End" Justify="Justify.FlexEnd">
-    <MudButton OnClick="() => OpenRoleDialog()" StartIcon="@Icons.Material.Filled.Add" Variant="Variant.Filled" Color="Color.Secondary">
+<PageHeader Section="Settings" Title="Menu" Subtitle="Menu items and the order they appear in.">
+    <MudButton OnClick="() => OpenRoleDialog()" StartIcon="@Icons.Material.Filled.Add" Variant="Variant.Filled" Color="Color.Primary">
         Add New Menu
     </MudButton>
-</MudStack>
-<br />
+</PageHeader>
 <MudTable Items="FilteredData" @ref="MudTable">
     <ToolBarContent>
         <MudSpacer />
@@ -68,11 +58,6 @@
     private int User_Id = 0; // Current User Id
     private int Parent_Id = 0; // Current User Id
     private Modules modules = new();
-    private List<BreadcrumbItem> _items = new List<BreadcrumbItem>
-    {
-        new BreadcrumbItem("Home", href: "/V1/Login2BsrAccount"),
-        new BreadcrumbItem("Menu List", href: "#", disabled: true)
-    };
     protected override async Task OnInitializedAsync()
     {
         modules = await MenuService.GetModules();
