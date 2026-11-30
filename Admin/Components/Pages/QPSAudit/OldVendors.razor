@@ -3,6 +3,8 @@
 @using Admin.Components.UIControls
 @using System.Security.Claims
 @attribute [Authorize(Policy = "InspectionRequestAccess")]
+@* internal page: employees only (vendors could open it by typing the URL) *@
+@attribute [Authorize(Policy = Admin.Auth.AppPolicies.Employee)]
 
 <MudGrid Class="justify-end">
     <MudItem>
