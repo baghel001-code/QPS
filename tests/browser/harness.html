@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <title>image-compress.js test harness</title>
+    <meta name="qps-image-compression" content='{"maxEdge":1600,"quality":0.8,"maxMegapixels":40}' />
+</head>
+<body>
+    <!-- stands in for the <input type="file"> that MudFileUpload / InputFile render -->
+    <input type="file" id="f" multiple />
+    <input type="file" id="off" data-qps-compress="off" />
+    <script type="module">
+        // Blazor's InputFile listens on the input element itself (target phase), like these listeners
+        window.received = { f: [], off: [] };
+        for (const id of ['f', 'off']) {
+            const el = document.getElementById(id);
+            el.addEventListener('change', () => window.received[id].push(
+                Array.from(el.files).map((x) => ({ name: x.name, type: x.type, size: x.size }))));
+        }
+        window.mod = await import('/js/image-compress.js');
+        window.T = await import('/test/image-compress.tests.js');
+        window.ready = true;
+    </script>
+</body>
+</html>

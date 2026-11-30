@@ -8,7 +8,9 @@
 
 	<ItemGroup>
 		
-		<PackageReference Include="SixLabors.ImageSharp" Version="3.2.1" />
+		<PackageReference Include="SkiaSharp" Version="4.158.0" />
+		<!-- native Skia for Linux build / CI agents; Windows natives come with the SkiaSharp package -->
+		<PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.158.0" />
 		<PackageReference Include="ClosedXML" Version="0.105.0" />
 		<PackageReference Include="Dapper" Version="2.1.35" />
 		<PackageReference Include="Microsoft.AspNetCore.Http.Abstractions" Version="2.3.9" />

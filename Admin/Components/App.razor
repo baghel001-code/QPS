@@ -1,4 +1,5 @@
 ﻿@using Microsoft.AspNetCore.Components.Web
+@inject Microsoft.Extensions.Options.IOptions<Domain.Entities.AppSettings.ImageCompressionOptions> ImageCompression
 <!DOCTYPE html>
 <html lang="en">
 
@@ -6,6 +7,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <base href="/" />
+    @* Browser-side image compression settings (js/image-compress.js); same values as the server check *@
+    <meta name="qps-image-compression" content="@ImageCompressionConfig" />
     <link rel="icon" type="image/ico" href="favicon.ico" />
 
     @* 1. Third-party base styles *@
@@ -42,12 +45,22 @@
     <script src="js/site.js?v=1.0.17"></script>
     <script src="resources/js/myjs.js?v=1.0.6"></script>
     <script type="module" src="js/idle-timeout.js?v=1.0.0"></script>
+    @* Compresses and resizes JPG / PNG files in the browser before any upload *@
+    <script type="module" src="js/image-compress.js?v=1.0.0"></script>
 
 </body>
 
 </html>
 
 @code {
+    // settings for js/image-compress.js, from appsettings "ImageCompression" (quality 1-100 -> 0..1)
+    private string ImageCompressionConfig => System.Text.Json.JsonSerializer.Serialize(new
+    {
+        maxEdge = ImageCompression.Value.MaxEdge,
+        quality = Math.Clamp(ImageCompression.Value.JpegQuality, 1, 100) / 100.0,
+        maxMegapixels = ImageCompression.Value.MaxMegapixels,
+    });
+
     [CascadingParameter]
     private HttpContext HttpContext { get; set; } = default!;
 
