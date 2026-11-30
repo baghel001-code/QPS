@@ -136,6 +136,16 @@ namespace QPS.Tests.Database
             Assert.Equal(DateTime.Now.ToString("yyyyMM") + Tracker()!.PadLeft(4, '0'), row.INSPECTION_NO);
         }
 
+        [SqlServerFact]
+        public void The_inspection_search_without_a_command_returns_nothing_instead_of_failing()
+        {
+            using var c = db.Open();
+            var p = new DynamicParameters(new { CMD = (string?)null, STRFIELD = "E1002" });
+            p.Add("@TotalCount", dbType: DbType.Int32, direction: ParameterDirection.Output);
+            var rows = c.Query("SP_SEARCH_INSPECTIONS", p, commandType: CommandType.StoredProcedure).ToList();   // threw: CMD NOT NULL in the debug log
+            Assert.Empty(rows);
+        }
+
         // ── ASN ────────────────────────────────────────────────────────────────────────
 
         [SqlServerFact]

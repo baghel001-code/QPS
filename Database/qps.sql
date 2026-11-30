@@ -9326,7 +9326,7 @@ BEGIN
 	SELECT @ROLEID=ROLE_ID FROM USER_MASTER WHERE EMP_CODE = @STRFIELD;
 
 	INSERT INTO TestCases_SP_SEARCH_INSPECTIONS (TestDescription, CMD, STRFIELD, RequestType, SubType, VendorIds, BuyerIds, CategoryIds, ProductIds, InspectorIds, Mrp, PONumber, InspectionNumber, FromDate, ToDate,IsQcAtDc)
-	VALUES ('Test Cases', @CMD, @STRFIELD, @RequestType, @SubType, @VendorIds, @BuyerIds, @CategoryIds, @ProductIds, @InspectorIds, @Mrp, @PONumber, @InspectionNumber, @FromDate, @ToDate,@IS_QC_AT_DC)
+	VALUES ('Test Cases', ISNULL(@CMD, ''), @STRFIELD, @RequestType, @SubType, @VendorIds, @BuyerIds, @CategoryIds, @ProductIds, @InspectorIds, @Mrp, @PONumber, @InspectionNumber, @FromDate, @ToDate,@IS_QC_AT_DC)
    
 	IF (@CMD IN ('GET_ALL_RECEIVED_PENDING_ONGOING_INSPECTIONS', 'GET_BUYER_WISE_ALL_RECEIVED_PENDING_ONGOING_INSPECTIONS', 'GET_VENDOR_WISE_ALL_RECEIVED_PENDING_ONGOING_INSPECTIONS','GET_QA_WISE_INSPECTIONS_ALL_RECEIVED_PENDING_ONGOING_INSPECTIONS'))
     BEGIN

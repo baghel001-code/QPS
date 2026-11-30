@@ -6,6 +6,8 @@
 @using Application.Interfaces.V1
 @using System.Security.Claims
 @attribute [Authorize]
+@* internal page: employees only (vendors could open it by typing the URL) *@
+@attribute [Authorize(Policy = Admin.Auth.AppPolicies.Employee)]
 @inject IAuditStateService AuditStateSvc
 @inject NavigationManager Nav
 @implements IDisposable
@@ -212,6 +214,14 @@
                 existingAuditId = await ResolveExistingAuditIdAsync(AuditReqId.Value);
 
             await AuditStateSvc.InitialiseAsync(existingAuditId);
+
+            // an audit is always started from an audit request (Audit Requests list -> /audit/{id}/edit);
+            // opening /audit/new directly used to call "start audit" with request 0, which always failed
+            if (AuditStateSvc.State.AuditId == 0 && !AuditReqId.HasValue)
+            {
+                ErrorMsg = "Open the audit from the Audit Requests list.";
+                return;
+            }
 
             // Pre-fill auditor fields only for a brand-new audit
             if (AuditStateSvc.State.AuditId == 0)

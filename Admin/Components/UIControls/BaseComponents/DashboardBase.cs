@@ -33,6 +33,12 @@ namespace Admin.Components.UIControls.BaseComponents
                     _Snackbar.Add("User role not recognized.", Severity.Warning);
                     return;
                 }
+                if (string.IsNullOrEmpty(cmd))
+                {
+                    // the page maps this role to "" (list not available): the search used to run without a command and fail
+                    _Snackbar.Add("This list is not available for your role.", Severity.Info);
+                    return;
+                }
 
                 _filter.Cmd = cmd;
                 _filter.SubType = SubType;

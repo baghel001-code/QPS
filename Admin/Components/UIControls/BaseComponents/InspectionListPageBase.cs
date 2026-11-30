@@ -74,6 +74,12 @@
                     _Snackbar.Add("User role not recognized.", Severity.Warning);
                     return;
                 }
+                if (string.IsNullOrEmpty(cmd))
+                {
+                    // the page maps this role to "" (list not available): the search used to run without a command and fail
+                    _Snackbar.Add("This list is not available for your role.", Severity.Info);
+                    return;
+                }
 
                 _filter.Cmd = cmd;
                 _filter.SubType = SubType;
@@ -93,6 +99,7 @@
 
         protected async Task GetPOs(InspectionSearchFilterMultiSelection filterReq)
         {
+            if (string.IsNullOrEmpty(filterReq.Cmd)) return;   // role has no list here (paging / search before or without a command)
             try
             {
                 filteredPO = new List<INSPECTION_REQUEST_LIST_MODEL>();
