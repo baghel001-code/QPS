@@ -41,10 +41,12 @@ INSERT INTO MASTER_UNIT (UNIT_ID, UNIT, ACTIVE) VALUES (1, 'Cartons', 1), (2, 'B
 INSERT INTO MASTER_INSPECTION_TYPE (INSPECTION_TYPE_ID, INSPECTION_TYPE, DESCRIPTION, ACTIVE) VALUES
  (1, 'Inline', 'Inline inspection', 1), (2, 'Final', 'Final inspection', 1), (3, 'Re-Inspection', 'Re-inspection', 1);
 -- The codes the stored procedures use (SP_SAVE_PO, SP_SAVE_INSPECTION, SP_UPDATE_POHEADER, SP_DOI_ASSIGNED_BY_QA):
--- 7 = completed, 8 = reset by admin (counted as open), 9 = cancelled, 10 = abortive; 5 / 6 = date / inspector assigned.
+-- 7 = completed, 8 = reset by admin (counted as open), 9 = cancelled, 10 = abortive;
+-- 3 / 4 = date assigned / re-assigned (SP_DOI_ASSIGNED_BY_QA), 5 / 6 = inspector assigned / re-assigned (SP_ASSIGNED_INSPECTOR).
 INSERT INTO INSPECTION_REQUEST_STATUS (INSP_STATUS_ID, INSP_STATUS, DESCRIPTION) VALUES
  (1, 'New', 'Raised by the vendor'), (2, 'Updated', 'Changed by the vendor'),
- (5, 'Date Assigned', 'QA assigned the date of inspection'), (6, 'Inspector Assigned', 'Inspector assigned'),
+ (3, 'Date Assigned', 'QA assigned the date of inspection'), (4, 'Date Re-assigned', 'QA changed the date of inspection'),
+ (5, 'Inspector Assigned', 'Inspector assigned'), (6, 'Inspector Re-assigned', 'Inspector changed'),
  (7, 'Completed', 'Inspection completed'), (8, 'Reset by Admin', 'Completed report re-opened by Admin'),
  (9, 'Cancelled', 'Cancelled'), (10, 'Abortive', 'Inspection could not be carried out');
 INSERT INTO QPS_STATUS (STATUS, DESCRIPTION) VALUES ('Pending', 'Waiting for approval'), ('Approved', 'Approved'), ('Rejected', 'Rejected');
