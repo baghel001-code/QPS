@@ -37,7 +37,9 @@ namespace Infrastructure.Middleware
                     var token = authHeader.Substring("Bearer ".Length).Trim();
 
                     // Validate the token
-                    if (token == ExpectedToken)
+                    // constant-time comparison: "==" stops at the first different character, which leaks the token by timing
+                    if (System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
+                            Encoding.UTF8.GetBytes(token), Encoding.UTF8.GetBytes(ExpectedToken)))
                     {
                         await _next(context); // Token is valid, proceed
                         return;

@@ -253,6 +253,9 @@ builder.Services.AddScoped<GetAsnListResolver>();
 
 builder.Services.AddScoped<PODownloadService>();
 
+// calls to QPSApi are signed for the acting user (QPSApi's CallerGuardMiddleware checks them)
+Infrastructure.Services.V1.ApiCallerSigning.Configure(builder.Configuration);
+builder.Services.AddScoped<Microsoft.AspNetCore.Components.Server.Circuits.CircuitHandler, Admin.Auth.CallerCircuitHandler>();
 //Set Data
 var ApiMasterService = new APICallService(useProxyValue);
 var apiMasterResponse = await ApiMasterService.CallingAPI<ApiMasterRes, string>(AllApiNames.MasterApi, "");
@@ -334,6 +337,7 @@ app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseSession();
 app.UseAuthentication();
+app.UseApiCallerContext();   // the signed-in user for API calls made during this request
 app.UseAuthorization();
 app.UseAntiforgery();
 app.MapControllers().RequireAuthorization();

@@ -79,6 +79,8 @@ namespace Infrastructure.Services.V1
                             httpRequestMessage.Headers.Authorization = new AuthenticationHeaderValue(apiData.Api_Authorization_Type == null ? "Bearer" : apiData.Api_Authorization_Type.Trim(), apiData.Api_Authorization.Contains("Bearer") ? apiData.Api_Authorization.Trim().Remove(0, 7) : apiData.Api_Authorization.Trim());
                         }
 
+                        ApiCallerSigning.Sign(httpRequestMessage);   // QPSApi refuses requests the portal did not sign
+
                         // 'For POST Method
                         if (apiData.Api_Http_Method!.ToUpper() == "POST" || apiData.Api_Http_Method!.ToUpper() == "PATCH" || apiData.Api_Http_Method!.ToUpper() == "PUT")
                         {

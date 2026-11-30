@@ -113,6 +113,7 @@ builder.Services.AddCors(options =>
               .AllowAnyHeader()
               .AllowAnyMethod());
 });
+builder.Services.AddSingleton(TimeProvider.System);
 var app = builder.Build();
 // Any exception a controller does not handle is logged and answered with the portal's error format
 // ({responseCode, responseMessage}); before, the caller got an empty 500 and nothing explained what failed.
@@ -166,7 +167,9 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-// Use the custom StaticTokenMiddleware before UseAuthorization and MapControllers
+// Only the portal's server may call the API: allowed addresses + a fresh request signature (CallerGuardMiddleware),
+// then the bearer token (StaticTokenMiddleware). Both run before UseAuthorization and MapControllers.
+app.UseMiddleware<CallerGuardMiddleware>();
 app.UseMiddleware<StaticTokenMiddleware>(); // Register the middleware
 app.UseAuthentication(); // This enables JWT authentication
 app.UseAuthorization(); // This ensures endpoints require authorization
