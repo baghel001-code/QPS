@@ -24,12 +24,19 @@
     public string? Permissions { get; set; }
     [Parameter]
     public string? Label { get; set; }
-    private async void Save()
+    private async Task Save()   // was async void: an error ended the user's session
     {
-        await form.Validate();
-        if (form.IsValid)
+        try
         {
-           MudDialog?.Close(DialogResult.Ok(Permissions));
+            await form.Validate();
+            if (form.IsValid)
+            {
+               MudDialog?.Close(DialogResult.Ok(Permissions));
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Saving permissions failed: {ex.Message}", Severity.Error);
         }
     }
     private void Reset()

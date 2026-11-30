@@ -545,11 +545,11 @@ namespace Domain.Entities.Modals
         public int? NoOfPrepackCheck { get; }
 
         // ---- Defects ----
-        public IReadOnlyList<DefectRowPdf> Defects { get; }
+        public IReadOnlyList<DefectRowPdf> Defects { get; } = new List<DefectRowPdf>();   // never null: the PDF reads it
 
         //---- Abortive Reason ----
 
-        public IReadOnlyList<AbortiveReasonsRowPdf> Reasons { get; }
+        public IReadOnlyList<AbortiveReasonsRowPdf> Reasons { get; } = new List<AbortiveReasonsRowPdf>();   // null (no reason IDs) failed the abortive PDF
 
         //---- Attachments -----
         //public IReadOnlyList<AttachmentRowPdf> QADocuments { get; }

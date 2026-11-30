@@ -5,6 +5,7 @@ using Infrastructure;
 using Infrastructure.Middleware;
 using Infrastructure.ServicesConfiguration;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using MyNewEncDec;
@@ -113,6 +114,25 @@ builder.Services.AddCors(options =>
               .AllowAnyMethod());
 });
 var app = builder.Build();
+// Any exception a controller does not handle is logged and answered with the portal's error format
+// ({responseCode, responseMessage}); before, the caller got an empty 500 and nothing explained what failed.
+// The exception text stays in the log (it can contain SQL or paths); the caller gets a reference to find it.
+app.UseExceptionHandler(errorApp => errorApp.Run(async context =>
+{
+    var error = context.Features.Get<IExceptionHandlerPathFeature>();
+    context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("QPSApi.UnhandledError")
+        .LogError(error?.Error, "Unhandled error on {Path} (reference {Reference})", error?.Path, context.TraceIdentifier);
+    // a business rule from a stored procedure (RAISERROR, number 50000) or a missing / invalid value is the caller's
+    // problem and its text is meant for the user; anything else is a server fault and its details stay in the log
+    var sqlRule = FindSqlException(error?.Error) is { Number: 50000 } rule ? rule.Message : null;
+    var badInput = error?.Error is ArgumentException or FormatException;
+    context.Response.StatusCode = sqlRule != null || badInput ? StatusCodes.Status400BadRequest : StatusCodes.Status500InternalServerError;
+    await context.Response.WriteAsJsonAsync(new
+    {
+        responseCode = context.Response.StatusCode,
+        responseMessage = sqlRule ?? (badInput ? error!.Error.Message : $"The server could not complete the request. Reference: {context.TraceIdentifier}"),
+    });
+}));
 app.Use(async (context, next) =>
 {
     var origin = context.Request.Headers["Origin"].ToString();
@@ -153,3 +173,10 @@ app.UseAuthorization(); // This ensures endpoints require authorization
 app.MapControllers();
 app.Lifetime.ApplicationStopped.Register(Log.CloseAndFlush);
 app.Run();
+
+static System.Data.SqlClient.SqlException? FindSqlException(Exception? ex)
+{
+    for (; ex != null; ex = ex.InnerException)
+        if (ex is System.Data.SqlClient.SqlException sql) return sql;
+    return null;
+}

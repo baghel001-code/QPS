@@ -106,20 +106,27 @@
     bool IsLoading = false;
 
     //Get_Roles_List
-    private async void Save()
+    private async Task Save()   // was async void: an error ended the user's session
     {
-        await form.Validate();
-        if (form.IsValid)
+        try
         {
-            bool? dres = await DialogService.ShowMessageBox("Confirmation", User.Id == 0 ? "Are you sure you want to save?" : "Are you sure you want to update this user?", yesText: "  Yes!  ", cancelText: "   No   ");
-            if (dres == null)
+            await form.Validate();
+            if (form.IsValid)
             {
-                return;
+                bool? dres = await DialogService.ShowMessageBox("Confirmation", User.Id == 0 ? "Are you sure you want to save?" : "Are you sure you want to update this user?", yesText: "  Yes!  ", cancelText: "   No   ");
+                if (dres == null)
+                {
+                    return;
+                }
+                else
+                {
+                    MudDialog?.Close(DialogResult.Ok(User));
+                }
             }
-            else
-            {
-                MudDialog?.Close(DialogResult.Ok(User));
-            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Saving the QA location failed: {ex.Message}", Severity.Error);
         }
     }
 

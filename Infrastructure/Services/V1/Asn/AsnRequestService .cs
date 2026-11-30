@@ -99,7 +99,7 @@ namespace Infrastructure.Services.V1.Asn
                 parameters.Add("@CMD", "GET_SUMMARY_BY_PO");
                 parameters.Add("@PO_NUMBER", poNumber);
                 var Out = await _dapperHelper.ExecuteStoredProcedureListAsync<AsnSummaryFlatRow>(ProcName, parameters);
-                var flatRows = (List<AsnSummaryFlatRow>)Out;
+                var flatRows = (Out?.ToList() ?? new List<AsnSummaryFlatRow>());
                 return new AsnDetailsSummary
                 {
                     PoNumber = poNumber,
@@ -167,7 +167,7 @@ namespace Infrastructure.Services.V1.Asn
                     parameters.Add("@CMD", "GET_PO_WISE_ASN_LIST");
                     parameters.Add("@PO_NUMBER", PoNumber);
                     var res= await _dapperHelper.ExecuteStoredProcedureListAsync<string>(ProcName, parameters);
-                    return new AsnList(true, (List<string>)res, null);
+                    return new AsnList(true, (res?.ToList() ?? new List<string>()), null);
                 }
                 catch (Exception ex) { return new AsnList(false,new List<string>(),ex.Message); }
 

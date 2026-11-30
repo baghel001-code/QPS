@@ -432,29 +432,51 @@
         isFatched = true;
     }
   
-    private async void AddToAddressList()
+    private async Task AddToAddressList()   // was async void: an error ended the user's session
+  
     {
-        await form.Validate();
-
-        if (form.IsValid)
+  
+        try
+  
         {
+            await form.Validate();
+
+            if (form.IsValid)
+            {
+
+            }
+        }
+  
+        catch (Exception ex)
+  
+        {
+  
+            Snackbar.Add($"Address update failed: {ex.Message}", Severity.Error);
+  
+        }
+  
+    }
+    private async Task EditItem(PODetails request)   // was async void: an error ended the user's session
+    {
+        try
+        {
+
+            var parameters = new DialogParameters
+            {
+                { "_vendor",  new Vendor()  },
+                { "IsEditMode", false }
+            };
+            var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Medium, FullWidth = true };
+
+            var dialog = await DialogService.ShowAsync<POLineItemDetails>("PO Line Item Detials", parameters, options);
+
+            var result = await dialog.Result;
 
         }
-    }
-    private async void EditItem(PODetails request)
-    {
-
-        var parameters = new DialogParameters
+        catch (Exception ex)
         {
-            { "_vendor",  new Vendor()  },
-            { "IsEditMode", false }
-        };
-        var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Medium, FullWidth = true };
-
-        var dialog = await DialogService.ShowAsync<POLineItemDetails>("PO Line Item Detials", parameters, options);
-
-        var result = await dialog.Result;
-
+            Snackbar.Add($"Address update failed: {ex.Message}", Severity.Error);
+        }
     }
 
     private async Task OnLocationChanged(int newValue)
@@ -480,25 +502,33 @@
             if (!result!.Canceled)
             {
                 int addId = (int)result.Data;
-                UpdateAddressList(addId);
+                await UpdateAddressList(addId);
             }
             StateHasChanged();
         }
     }
-    private async void UpdateAddressList(int addId)
+    private async Task UpdateAddressList(int addId)   // was async void: an error ended the user's session
     {
-        IsLoading = true; StateHasChanged();
-        var result = await _vendorLookup.GetByCodeAsync(PO.VendorCode);
-        IsLoading = false; StateHasChanged();
-        if (result.Found)
+        try
         {
-            PO.AddressId = addId;
-            PO.AddressList.Clear();
-            foreach (var addrss in result.Vendor!.VendorAddresses)
+            IsLoading = true; StateHasChanged();
+            var result = await _vendorLookup.GetByCodeAsync(PO.VendorCode);
+            IsLoading = false; StateHasChanged();
+            if (result.Found)
             {
-                PO.AddressList.Add(mapper.Map<VendorAddressDetail>(addrss));
+                PO.AddressId = addId;
+                PO.AddressList.Clear();
+                foreach (var addrss in result.Vendor!.VendorAddresses)
+                {
+                    PO.AddressList.Add(mapper.Map<VendorAddressDetail>(addrss));
+                }
+                StateHasChanged();
             }
-            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            IsLoading = false;
+            Snackbar.Add($"Address update failed: {ex.Message}", Severity.Error);
         }
     }
 

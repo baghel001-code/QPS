@@ -145,6 +145,7 @@ public sealed class PdfBuilder : IDisposable
 
     public PdfBuilder AddText(string text, TextStyle style = TextStyle.Body, TextAlign align = TextAlign.Left)
     {
+        text ??= "";   // a missing value prints empty instead of failing the whole PDF
         var font = GetFont(style);
         double lineHeight = font.Height + 4;
 
@@ -181,6 +182,7 @@ public sealed class PdfBuilder : IDisposable
 
     public PdfBuilder AddKeyValue(string key, string value)
     {
+        key ??= ""; value ??= "";   // a missing value prints empty instead of failing the whole PDF
         var font = GetFont(TextStyle.Body);
         var boldFont = new XFont("Arial", 10, XFontStyleEx.Bold);
         double lineHeight = font.Height + 6;
@@ -664,6 +666,7 @@ public sealed class PdfBuilder : IDisposable
     /// </summary>
     public PdfBuilder AddChip(string text, ChipColor color = ChipColor.Default, TextAlign align = TextAlign.Left, TextStyle style = TextStyle.Body)
     {
+        text ??= "";   // a missing value prints empty instead of failing the whole PDF
         var font = GetFont(style);
         double chipHeight = font.Height + 6;
         double chipWidth = _gfx.MeasureString(text, font).Width + 24;
@@ -687,6 +690,7 @@ public sealed class PdfBuilder : IDisposable
 
     public PdfBuilder AddHyperlink(string text, string url, TextAlign align = TextAlign.Left)
     {
+        text ??= ""; url ??= "";   // a missing value prints empty instead of failing the whole PDF
         var font = GetFont(TextStyle.Body);
         double lineHeight = font.Height + 6;
         EnsureSpace(lineHeight);
@@ -723,6 +727,7 @@ public sealed class PdfBuilder : IDisposable
 
     public PdfBuilder AddSectionBar(string title, XColor? startColor = null, XColor? endColor = null)
     {
+        title ??= "";   // a missing value prints empty instead of failing the whole PDF
         var font = GetFont(TextStyle.SmallBold);
         double barHeight = font.Height + 4;
         EnsureSpace(barHeight + 4);
@@ -1266,6 +1271,7 @@ public sealed class PdfBuilder : IDisposable
     /// </summary>
     public PdfBuilder AddWrappedKeyValue(string key, string value, double keyWidth = 150)
     {
+        key ??= ""; value ??= "";   // a missing value prints empty instead of failing the whole PDF
         var boldFont = new XFont("Arial", 10, XFontStyleEx.Bold);
         var font = GetFont(TextStyle.Body);
         double valueWidth = _contentWidth - keyWidth;

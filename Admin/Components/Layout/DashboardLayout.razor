@@ -5,6 +5,7 @@
 @using Domain.Enums
 @using Microsoft.AspNetCore.Components.Authorization
 @using MudBlazor
+@using Admin.Components.Shared
 @inject AuthenticationStateProvider AuthStateProvider
 @inject SessionEndState SessionEnd
 @inject LoginNotices Notices
@@ -24,7 +25,8 @@
 
 <MudThemeProvider Theme="QpsTheme.Theme" />
 <MudPopoverProvider />
-<MudDialogProvider />
+@* an error in a dialog closes the dialogs with a message instead of ending the session *@
+<QpsErrorBoundary ForDialogs="true"><MudDialogProvider /></QpsErrorBoundary>
 <MudSnackbarProvider />
 
 <MudLayout Class="qps-shell">
@@ -85,7 +87,8 @@
                 <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined" Class="mb-4"
                           ShowCloseIcon="true" CloseIconClicked="() => _notice = null">@_notice</MudAlert>
             }
-            @Body
+            @* an unhandled error shows a message on this page instead of ending the session (there was no boundary) *@
+            <QpsErrorBoundary>@Body</QpsErrorBoundary>
         </div>
         <footer class="qps-shell-footer">
             <span>Copyright © @DateTime.Now.ToString("yyyy") Vishal Mega Mart</span>

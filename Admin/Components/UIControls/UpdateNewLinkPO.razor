@@ -99,47 +99,54 @@
 
 
     //Get_Roles_List
-    private async void Save()
+    private async Task Save()   // was async void: an error ended the user's session
     {
-
-        if (string.IsNullOrEmpty(LinkPONumber))
+        try
         {
-            await ShowErrorDialog("Validation", "New PO number is required.");
-            return;
-        }
 
-        bool? dres = await DialogService.ShowMessageBox("Confirmation", "Do you want to proceed with updating the linked Purchase Order number?", yesText: "  Yes!  ", cancelText: "   No   ");
-        if (dres == null)
-        {
-            return;
-        }
-        else
-        {
-            await form.Validate();
-
-            if (form.IsValid)
+            if (string.IsNullOrEmpty(LinkPONumber))
             {
-                UpdateLinkPO_Details reqObj = new UpdateLinkPO_Details()
-                {
-                    INSP_ID = PO.INSP_ID,
-                    USER_ID = _CurrentUser.UserId,
-                    LinkPoNumber = LinkPONumber
+                await ShowErrorDialog("Validation", "New PO number is required.");
+                return;
+            }
 
-                };
+            bool? dres = await DialogService.ShowMessageBox("Confirmation", "Do you want to proceed with updating the linked Purchase Order number?", yesText: "  Yes!  ", cancelText: "   No   ");
+            if (dres == null)
+            {
+                return;
+            }
+            else
+            {
+                await form.Validate();
 
-                var res1 = await ApiMasterService.CallingAPI<GenRes, UpdateLinkPO_Details>(AllApiNames.UPDATE_LINK_PO!, reqObj);
-                if (res1.responseCode.Equals(0))
+                if (form.IsValid)
                 {
-                    Snackbar.Add("New PO linked successfully.", Severity.Success);
-                    MudDialog?.Close();
-                }
-                else
-                {
-                    await ShowErrorDialog("Error!", res1.responseMessage!);
+                    UpdateLinkPO_Details reqObj = new UpdateLinkPO_Details()
+                    {
+                        INSP_ID = PO.INSP_ID,
+                        USER_ID = _CurrentUser.UserId,
+                        LinkPoNumber = LinkPONumber
+
+                    };
+
+                    var res1 = await ApiMasterService.CallingAPI<GenRes, UpdateLinkPO_Details>(AllApiNames.UPDATE_LINK_PO!, reqObj);
+                    if (res1.responseCode.Equals(0))
+                    {
+                        Snackbar.Add("New PO linked successfully.", Severity.Success);
+                        MudDialog?.Close();
+                    }
+                    else
+                    {
+                        await ShowErrorDialog("Error!", res1.responseMessage!);
+                    }
                 }
             }
-        }
 
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Linking the PO failed: {ex.Message}", Severity.Error);
+        }
     }
 
     private void CloseDialog()

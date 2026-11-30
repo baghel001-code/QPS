@@ -199,57 +199,64 @@
         }
     }
     //Get_Roles_List
-    private async void Save()
+    private async Task Save()   // was async void: an error ended the user's session
     {
-
-        if (string.IsNullOrEmpty(_vendor.VendorCode))
+        try
         {
-            await ShowErrorDialog("Validation", "Vendor Code & Vendor Name are required.");
-            return;
-        }
-        if (_vendor.VendorAddresses.Count == 0)
-        {
-            await ShowErrorDialog("Validation", "At least one address is required.");
-            return;
-        }
 
-        bool? dres = await DialogService.ShowMessageBox("Confirmation", "Do you want to save vendor details?", yesText: "  Yes!  ", cancelText: "   No   ");
-        if (dres == null)
-        {
-            return;
-        }
-        else
-        {
-            _vendor.CreatedBy =_CurrentUser.UserId;
-
-
-            var randomPassword = "your last password";
-            if (!IsEditMode)
+            if (string.IsNullOrEmpty(_vendor.VendorCode))
             {
-                randomPassword = _passwordHasher.GenerateRandomPassword(8);
-                _vendor.PassWord = _passwordHasher.HashPassword(randomPassword);
+                await ShowErrorDialog("Validation", "Vendor Code & Vendor Name are required.");
+                return;
+            }
+            if (_vendor.VendorAddresses.Count == 0)
+            {
+                await ShowErrorDialog("Validation", "At least one address is required.");
+                return;
             }
 
-
-            if (_vendor.IsActive && _vendor.IsSentEmail) 
+            bool? dres = await DialogService.ShowMessageBox("Confirmation", "Do you want to save vendor details?", yesText: "  Yes!  ", cancelText: "   No   ");
+            if (dres == null)
             {
-                bool sent = await VendorAccountNotifier.NotifyAsync(
-                    new VendorAccountModel(_vendor, randomPassword, IsUpdate: IsEditMode));
-                _vendor.IsSentEmail = sent;
-            }
-
-            var res1 = await ApiMasterService.CallingAPI<GenRes, Vendor>(AllApiNames.SET_VENDOR!, _vendor);
-            if (res1.responseCode.Equals(0))
-            {
-                Snackbar.Add("Vendor record saved successfully.", Severity.Success);
-                MudDialog?.Close();
+                return;
             }
             else
             {
-                await ShowErrorDialog("Error!", res1.responseMessage!);
-            }
-        }
+                _vendor.CreatedBy =_CurrentUser.UserId;
 
+
+                var randomPassword = "your last password";
+                if (!IsEditMode)
+                {
+                    randomPassword = _passwordHasher.GenerateRandomPassword(8);
+                    _vendor.PassWord = _passwordHasher.HashPassword(randomPassword);
+                }
+
+
+                if (_vendor.IsActive && _vendor.IsSentEmail) 
+                {
+                    bool sent = await VendorAccountNotifier.NotifyAsync(
+                        new VendorAccountModel(_vendor, randomPassword, IsUpdate: IsEditMode));
+                    _vendor.IsSentEmail = sent;
+                }
+
+                var res1 = await ApiMasterService.CallingAPI<GenRes, Vendor>(AllApiNames.SET_VENDOR!, _vendor);
+                if (res1.responseCode.Equals(0))
+                {
+                    Snackbar.Add("Vendor record saved successfully.", Severity.Success);
+                    MudDialog?.Close();
+                }
+                else
+                {
+                    await ShowErrorDialog("Error!", res1.responseMessage!);
+                }
+            }
+
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Vendor update failed: {ex.Message}", Severity.Error);
+        }
     }
     private void CloseDialog()
     {
@@ -300,117 +307,146 @@
     }
     // Find Button Logic
    
-    private async void AddToAddressList()
+    private async Task AddToAddressList()   // was async void: an error ended the user's session
+   
     {
-        await form.Validate();
-
-        if (!string.IsNullOrEmpty(Vendor.EmailId))
+   
+        try
+   
         {
-            List<string> emailIds = Vendor.EmailId.TrimEnd(';').Split(';', StringSplitOptions.RemoveEmptyEntries).Select(e => e.Trim()).ToList(); ;
+            await form.Validate();
 
-            foreach (var id in emailIds)
+            if (!string.IsNullOrEmpty(Vendor.EmailId))
             {
-                bool isValid = Regex.IsMatch(id, @"^[^@\s]+@[^@\s]+\.[^@\s]+$");
-                if (!isValid)
+                List<string> emailIds = Vendor.EmailId.TrimEnd(';').Split(';', StringSplitOptions.RemoveEmptyEntries).Select(e => e.Trim()).ToList(); ;
+
+                foreach (var id in emailIds)
                 {
-                    await DialogService.ShowMessageBox("Info", $"Email-id '{id}' is invalid.");
-                    return;
+                    bool isValid = Regex.IsMatch(id, @"^[^@\s]+@[^@\s]+\.[^@\s]+$");
+                    if (!isValid)
+                    {
+                        await DialogService.ShowMessageBox("Info", $"Email-id '{id}' is invalid.");
+                        return;
+                    }
                 }
             }
-        }
 
-        if (form.IsValid)
-        {
-            var vendorDetails = _vendor.VendorAddresses.Where(p => p.AddressGUId == Vendor.VendorUId).FirstOrDefault();
-            if (vendorDetails != null)
+            if (form.IsValid)
             {
-                vendorDetails.AddressLine1 = Vendor.Address;
-                vendorDetails.City = Vendor.City;
-                vendorDetails.PinCode = Vendor.PostCode;
-                vendorDetails.Region = Vendor.Region;
-                vendorDetails.RegionDescription = Vendor.RegionDescription;
-                vendorDetails.Mobile_Numbers = Vendor.ContactNo;
-                vendorDetails.Email_Ids = Vendor.EmailId;
-                vendorDetails.IsDefault = Vendor.IsDefault;
-            }
-            else
-            {
-                bool isexist = _vendor.VendorAddresses.Where(p => p.AddressLine1.Trim() == Vendor.Address.Trim()).Any();
-                if (!isexist)
+                var vendorDetails = _vendor.VendorAddresses.Where(p => p.AddressGUId == Vendor.VendorUId).FirstOrDefault();
+                if (vendorDetails != null)
                 {
-                    _vendor.VendorAddresses.Add(new VendorAddressDetail
-                    {
-                        AddressGUId = Guid.NewGuid(),
-                        AddressLine1 = Vendor.Address,
-                        City = Vendor.City,
-                        PinCode = Vendor.PostCode,
-                        Region = Vendor.Region,
-                        RegionDescription = Vendor.RegionDescription,
-                        Mobile_Numbers = Vendor.ContactNo,
-                        Email_Ids = Vendor.EmailId,
-                        IsDefault = Vendor.IsDefault
-                    });
+                    vendorDetails.AddressLine1 = Vendor.Address;
+                    vendorDetails.City = Vendor.City;
+                    vendorDetails.PinCode = Vendor.PostCode;
+                    vendorDetails.Region = Vendor.Region;
+                    vendorDetails.RegionDescription = Vendor.RegionDescription;
+                    vendorDetails.Mobile_Numbers = Vendor.ContactNo;
+                    vendorDetails.Email_Ids = Vendor.EmailId;
+                    vendorDetails.IsDefault = Vendor.IsDefault;
                 }
                 else
                 {
-                    await DialogService.ShowMessageBox("Info", "Same address already exists in the list.");
-                    return;
+                    bool isexist = _vendor.VendorAddresses.Where(p => p.AddressLine1.Trim() == Vendor.Address.Trim()).Any();
+                    if (!isexist)
+                    {
+                        _vendor.VendorAddresses.Add(new VendorAddressDetail
+                        {
+                            AddressGUId = Guid.NewGuid(),
+                            AddressLine1 = Vendor.Address,
+                            City = Vendor.City,
+                            PinCode = Vendor.PostCode,
+                            Region = Vendor.Region,
+                            RegionDescription = Vendor.RegionDescription,
+                            Mobile_Numbers = Vendor.ContactNo,
+                            Email_Ids = Vendor.EmailId,
+                            IsDefault = Vendor.IsDefault
+                        });
+                    }
+                    else
+                    {
+                        await DialogService.ShowMessageBox("Info", "Same address already exists in the list.");
+                        return;
+                    }
+
                 }
-
+                Vendor.Address = "";
+                Vendor.VendorUId = Guid.Empty;
+                Vendor.City = "";
+                Vendor.PostCode = "";
+                Vendor.ContactNo = "";
+                Vendor.EmailId = "";
+                Vendor.IsDefault = false;
+                Vendor.Region = "";
+                Vendor.RegionDescription = "";
+                IsMaked = _vendor.VendorAddresses.Where(a => a.IsDefault == true).Any();
+                StateHasChanged();
             }
-            Vendor.Address = "";
-            Vendor.VendorUId = Guid.Empty;
-            Vendor.City = "";
-            Vendor.PostCode = "";
-            Vendor.ContactNo = "";
-            Vendor.EmailId = "";
-            Vendor.IsDefault = false;
-            Vendor.Region = "";
-            Vendor.RegionDescription = "";
-            IsMaked = _vendor.VendorAddresses.Where(a => a.IsDefault == true).Any();
-            StateHasChanged();
+        }
+   
+        catch (Exception ex)
+   
+        {
+   
+            Snackbar.Add($"Vendor update failed: {ex.Message}", Severity.Error);
+   
+        }
+   
+    }
+    private async Task RemoveItem(VendorAddressDetail request)   // was async void: an error ended the user's session
+    {
+        try
+        {
+
+            bool? dres = await DialogService.ShowMessageBox("Confirmation", "Are you sure you want to delete this item?", yesText: "  Yes!  ", cancelText: "   No   ");
+            if (dres == null)
+            {
+                return;
+            }
+            else
+            {
+                _vendor.VendorAddresses.Remove(request);
+                StateHasChanged();
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Vendor update failed: {ex.Message}", Severity.Error);
         }
     }
-    private async void RemoveItem(VendorAddressDetail request)
+    private async Task EditItem(VendorAddressDetail request)   // was async void: an error ended the user's session
     {
-
-        bool? dres = await DialogService.ShowMessageBox("Confirmation", "Are you sure you want to delete this item?", yesText: "  Yes!  ", cancelText: "   No   ");
-        if (dres == null)
+        try
         {
-            return;
+
+            bool? dres = await DialogService.ShowMessageBox("Confirmation", "Are you sure you want to update this item?", yesText: "  Yes!  ", cancelText: "   No   ");
+            if (dres == null)
+            {
+                return;
+            }
+            else
+            {
+                Vendor.VendorUId = request.AddressGUId;
+                Vendor.Address = request.AddressLine1;
+                Vendor.City = request.City;
+                Vendor.PostCode = request.PinCode;
+                Vendor.Region = request.Region;
+                Vendor.RegionDescription = request.RegionDescription;
+                Vendor.ContactNo = request.Mobile_Numbers;
+                Vendor.EmailId = request.Email_Ids;
+                Vendor.IsDefault = request.IsDefault;
+                IsMaked = request.IsDefault == true ? false : _vendor.VendorAddresses.Where(a => a.IsDefault == true).Any();
+                StateHasChanged();
+            }
+
+
+
+
         }
-        else
+        catch (Exception ex)
         {
-            _vendor.VendorAddresses.Remove(request);
-            StateHasChanged();
+            Snackbar.Add($"Vendor update failed: {ex.Message}", Severity.Error);
         }
-    }
-    private async void EditItem(VendorAddressDetail request)
-    {
-
-        bool? dres = await DialogService.ShowMessageBox("Confirmation", "Are you sure you want to update this item?", yesText: "  Yes!  ", cancelText: "   No   ");
-        if (dres == null)
-        {
-            return;
-        }
-        else
-        {
-            Vendor.VendorUId = request.AddressGUId;
-            Vendor.Address = request.AddressLine1;
-            Vendor.City = request.City;
-            Vendor.PostCode = request.PinCode;
-            Vendor.Region = request.Region;
-            Vendor.RegionDescription = request.RegionDescription;
-            Vendor.ContactNo = request.Mobile_Numbers;
-            Vendor.EmailId = request.Email_Ids;
-            Vendor.IsDefault = request.IsDefault;
-            IsMaked = request.IsDefault == true ? false : _vendor.VendorAddresses.Where(a => a.IsDefault == true).Any();
-            StateHasChanged();
-        }
-
-
-
-
     }
 
 }

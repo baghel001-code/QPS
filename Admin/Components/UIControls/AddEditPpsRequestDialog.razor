@@ -165,79 +165,94 @@
     public int Qty { get; set; }
     public string? GenArticleNo;
 
-    async void Submit()
+    async Task Submit()   // was async void: an error ended the user's session
+
     {
 
-        List<string> fileNames = new();
-        await form.Validate();
-        if (form.IsValid)
+        try
+
         {
-            if (!files.Count.Equals(0))
+
+            List<string> fileNames = new();
+            await form.Validate();
+            if (form.IsValid)
             {
-                // Ensure the directory exists
-                var folderPath = Path.Combine(Directory.GetCurrentDirectory(), UploadFolder);
-                if (!Directory.Exists(folderPath))
+                if (!files.Count.Equals(0))
                 {
-                    Directory.CreateDirectory(folderPath);
+                    // Ensure the directory exists
+                    var folderPath = Path.Combine(Directory.GetCurrentDirectory(), UploadFolder);
+                    if (!Directory.Exists(folderPath))
+                    {
+                        Directory.CreateDirectory(folderPath);
+                    }
+
+                    foreach (var file in files)
+                    {
+                        // Generate a unique file name to prevent overwriting
+                        var fileName = Guid.NewGuid() + Path.GetExtension(file.Name);
+                        var filePath = Path.Combine(folderPath, fileName);
+
+                        // Save the file
+                        await using var fileStream = new FileStream(filePath, FileMode.Create);
+                        await file.OpenReadStream(MaxFileSize).CopyToAsync(fileStream);
+
+                        // Update ContentDetails.File_Url with the relative path
+                        fileNames.Add(Path.Combine(relPath, fileName).Replace("\\", "/"));
+                    }
+                    // Clear the file upload component and file names list
+                    ClearAsync();
+
+                    Request.Request_Id = 0;
+                    Request.Created_At = DateTime.Now;
+                    Request.Status = "New";
+                    Request.Buyer_Id = EmpCode!;
+                    Request.ATTACHMENTS = string.Join(",", fileNames);
+                    Overlay?.Show();
+                    var res = await ApiMasterService.CallingAPI<InUpRes, PpsRequest>(AllApiNames.CREATE_PPS_REQUEST, Request);
+                    Overlay?.Hide();
+                    if (res.responseCode.Equals(0))
+                    {
+                        Snackbar.Add("PPS added successfully.", Severity.Success);
+
+                        await PpsCreatedNotifier.NotifyAsync(new PpsRequestCreatedModel( Request.Article_Description!, Request.Generic_Article!));
+
+                        // var users = await GetUsers();
+                        // var toEmails = string.Join(";", users.Where(a => a.Role_Id == 3).Select(a => a.Emp_Mail_Id));
+                        // // SendEmail();
+                        // var serverSettings = mapper.Map<ServerSettings>(EmailServerSettings);
+                        // var userSettings = new UserMailSettings
+                        // {
+                        //     From = EmailServerSettings.From,// "noreply@vishalwholesale.co.in",
+                        //     To = toEmails,
+                        //     Subject = $"PPS request creation...reg.",
+                        //     Body = "Hi Team!, <br/>PPS request has been successfully <b>created</b> for generic article <h3>" + Request.Article_Description + " [ " + Request.Generic_Article + " ]. </h3>",
+                        //     IsBodyHtml = true,
+                        //     // Attachments = new List<string> { @"D:\test.pdf" }
+                        // };
+
+                        // var result = sender.SendMail(serverSettings, userSettings);
+                    }
+                    else
+                    {
+                        foreach (var item in fileNames)
+                            File.Delete("wwwroot" + item);
+                        // Delete the file
+                        await DialogService.ShowMessageBox(title: "Error", markupMessage: (MarkupString)res.responseMessage!, yesText: "OK");
+                    }
                 }
 
-                foreach (var file in files)
-                {
-                    // Generate a unique file name to prevent overwriting
-                    var fileName = Guid.NewGuid() + Path.GetExtension(file.Name);
-                    var filePath = Path.Combine(folderPath, fileName);
-
-                    // Save the file
-                    await using var fileStream = new FileStream(filePath, FileMode.Create);
-                    await file.OpenReadStream(MaxFileSize).CopyToAsync(fileStream);
-
-                    // Update ContentDetails.File_Url with the relative path
-                    fileNames.Add(Path.Combine(relPath, fileName).Replace("\\", "/"));
-                }
-                // Clear the file upload component and file names list
-                ClearAsync();
-
-                Request.Request_Id = 0;
-                Request.Created_At = DateTime.Now;
-                Request.Status = "New";
-                Request.Buyer_Id = EmpCode!;
-                Request.ATTACHMENTS = string.Join(",", fileNames);
-                Overlay?.Show();
-                var res = await ApiMasterService.CallingAPI<InUpRes, PpsRequest>(AllApiNames.CREATE_PPS_REQUEST, Request);
-                Overlay?.Hide();
-                if (res.responseCode.Equals(0))
-                {
-                    Snackbar.Add("PPS added successfully.", Severity.Success);
-
-                    await PpsCreatedNotifier.NotifyAsync(new PpsRequestCreatedModel( Request.Article_Description!, Request.Generic_Article!));
-
-                    // var users = await GetUsers();
-                    // var toEmails = string.Join(";", users.Where(a => a.Role_Id == 3).Select(a => a.Emp_Mail_Id));
-                    // // SendEmail();
-                    // var serverSettings = mapper.Map<ServerSettings>(EmailServerSettings);
-                    // var userSettings = new UserMailSettings
-                    // {
-                    //     From = EmailServerSettings.From,// "noreply@vishalwholesale.co.in",
-                    //     To = toEmails,
-                    //     Subject = $"PPS request creation...reg.",
-                    //     Body = "Hi Team!, <br/>PPS request has been successfully <b>created</b> for generic article <h3>" + Request.Article_Description + " [ " + Request.Generic_Article + " ]. </h3>",
-                    //     IsBodyHtml = true,
-                    //     // Attachments = new List<string> { @"D:\test.pdf" }
-                    // };
-
-                    // var result = sender.SendMail(serverSettings, userSettings);
-                }
-                else
-                {
-                    foreach (var item in fileNames)
-                        File.Delete("wwwroot" + item);
-                    // Delete the file
-                    await DialogService.ShowMessageBox(title: "Error", markupMessage: (MarkupString)res.responseMessage!, yesText: "OK");
-                }
+                MudDialog.Cancel();
             }
-
-            MudDialog.Cancel();
         }
+
+        catch (Exception ex)
+
+        {
+
+            Snackbar.Add($"PPS request failed: {ex.Message}", Severity.Error);
+
+        }
+
     }
     void Cancel() => MudDialog.Cancel();
     async Task GetDetail()
@@ -497,24 +512,39 @@
 
     }
 
-    private async void CreateNew()
-    {
-        try
-        {
-            if (existingArticles.Any())
-                Request.Generic_Article = existingArticles.First().Generic_Article;
+    private async Task CreateNew()   // was async void: an error ended the user's session
 
-            Request.PP_Type = "";
-            SampleTypes.RemoveAll(x => existingArticles.Any(a => a.PP_Type == x));
-            existingArticles.Clear();
-            StateHasChanged();
-        }
-        catch (Exception ex)
+    {
+
+        try
+
         {
-            //Console.WriteLine($"CreateNew failed: {ex}");
-            await DialogService.ShowMessageBox(title: "Information", markupMessage: (MarkupString)$"Create New failed: {ex.Message}", yesText: "Yes", noText: "No");
-            throw;
+            try
+            {
+                if (existingArticles.Any())
+                    Request.Generic_Article = existingArticles.First().Generic_Article;
+
+                Request.PP_Type = "";
+                SampleTypes.RemoveAll(x => existingArticles.Any(a => a.PP_Type == x));
+                existingArticles.Clear();
+                StateHasChanged();
+            }
+            catch (Exception ex)
+            {
+                //Console.WriteLine($"CreateNew failed: {ex}");
+                await DialogService.ShowMessageBox(title: "Information", markupMessage: (MarkupString)$"Create New failed: {ex.Message}", yesText: "Yes", noText: "No");
+                throw;
+            }
         }
+
+        catch (Exception ex)
+
+        {
+
+            Snackbar.Add($"PPS request failed: {ex.Message}", Severity.Error);
+
+        }
+
     }
 
 }

@@ -32,7 +32,7 @@ namespace Infrastructure.Services.V1
             try
             {
                 var output = await _dapperHelper.ExecuteStoredProcedureListAsync<EmailRecipient>("GETPENDINGEMAILS");
-                Res.RecipientList = (List<EmailRecipient>)output;
+                Res.RecipientList = (output?.ToList() ?? new List<EmailRecipient>());
             }
             catch
             {

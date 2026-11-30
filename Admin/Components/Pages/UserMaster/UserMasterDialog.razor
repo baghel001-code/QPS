@@ -789,24 +789,31 @@
         }
     }
     //Get_Roles_List
-    private async void Save()
+    private async Task Save()   // was async void: an error ended the user's session
     {
-        await form.Validate();
-        if (form.IsValid)
+        try
         {
-            bool? dres = await DialogService.ShowMessageBox("Confirmation", User.Id == 0 ? "Are you sure you want to save?" : "Are you sure you want to update this user?", yesText: "  Yes!  ", cancelText: "   No   ");
-            if (dres == null)
+            await form.Validate();
+            if (form.IsValid)
             {
-                return;
+                bool? dres = await DialogService.ShowMessageBox("Confirmation", User.Id == 0 ? "Are you sure you want to save?" : "Are you sure you want to update this user?", yesText: "  Yes!  ", cancelText: "   No   ");
+                if (dres == null)
+                {
+                    return;
+                }
+                else
+                {
+                    User.RGN = SelectedRgn;
+                    User.DIV = SelectedDiv;
+                    User.MC = SelectedMc;
+                    User.BRAND_TYPE = SelectedBrand;
+                    MudDialog?.Close(DialogResult.Ok(User));
+                }
             }
-            else
-            {
-                User.RGN = SelectedRgn;
-                User.DIV = SelectedDiv;
-                User.MC = SelectedMc;
-                User.BRAND_TYPE = SelectedBrand;
-                MudDialog?.Close(DialogResult.Ok(User));
-            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"User update failed: {ex.Message}", Severity.Error);
         }
     }
 
@@ -870,100 +877,137 @@
     }
 
 
-    private async void BulkDivClick(MouseEventArgs args)
-    {
-        var parameters = new DialogParameters
-            {
-                { "Permissions", SelectedDiv },
-                { "Label", "Please enter divisions comma(,) seperated." }
-            };
+    private async Task BulkDivClick(MouseEventArgs args)   // was async void: an error ended the user's session
 
-        var options = new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true };
-        var dialog = await DialogService.ShowAsync<PermissionDialog>("Note – Please enter divisions comma(,) seperated.", parameters, options);
-        // Await the result
-        var result = await dialog.Result;
-        if (!result!.Canceled)
+
+    {
+
+
+        try
+
+
         {
-            if (result.Data != null)
+            var parameters = new DialogParameters
+                {
+                    { "Permissions", SelectedDiv },
+                    { "Label", "Please enter divisions comma(,) seperated." }
+                };
+
+            var options = new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true };
+            var dialog = await DialogService.ShowAsync<PermissionDialog>("Note – Please enter divisions comma(,) seperated.", parameters, options);
+            // Await the result
+            var result = await dialog.Result;
+            if (!result!.Canceled)
             {
-                var permissionValue = result.Data?.ToString();
-                if (permissionValue == "ALL")
+                if (result.Data != null)
                 {
-                    DivList.ForEach(item => item.IS_SELECTED = true);
+                    var permissionValue = result.Data?.ToString();
+                    if (permissionValue == "ALL")
+                    {
+                        DivList.ForEach(item => item.IS_SELECTED = true);
+                    }
+                    else
+                    {
+                        var selectedDivIds = new HashSet<string>(permissionValue!.Split(','));
+                        DivList.ForEach(item => item.IS_SELECTED = selectedDivIds.Contains(item.LIST_VALUE!));
+                    }
+                    SelectedDivList = DivList.Where(d => d.IS_SELECTED).ToHashSet();
+                    await Div_Close();
+                    StateHasChanged();
                 }
-                else
-                {
-                    var selectedDivIds = new HashSet<string>(permissionValue!.Split(','));
-                    DivList.ForEach(item => item.IS_SELECTED = selectedDivIds.Contains(item.LIST_VALUE!));
-                }
-                SelectedDivList = DivList.Where(d => d.IS_SELECTED).ToHashSet();
-                await Div_Close();
-                StateHasChanged();
             }
         }
-    }
-    private async void BulkMcClick(MouseEventArgs args)
-    {
-        var parameters = new DialogParameters
-            {
-                { "Permissions", SelectedMc },
-                { "Label", "Please enter MC comma(,) seperated." }
-            };
 
-        var options = new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true };
-        var dialog = await DialogService.ShowAsync<PermissionDialog>("Note – Please enter MC comma(,) seperated.", parameters, options);
-        // Await the result
-        var result = await dialog.Result;
-        if (!result!.Canceled)
+
+        catch (Exception ex)
+
+
         {
-            if (result.Data != null)
+
+
+            Snackbar.Add($"User update failed: {ex.Message}", Severity.Error);
+
+
+        }
+
+
+    }
+    private async Task BulkMcClick(MouseEventArgs args)   // was async void: an error ended the user's session
+    {
+        try
+        {
+            var parameters = new DialogParameters
+                {
+                    { "Permissions", SelectedMc },
+                    { "Label", "Please enter MC comma(,) seperated." }
+                };
+
+            var options = new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true };
+            var dialog = await DialogService.ShowAsync<PermissionDialog>("Note – Please enter MC comma(,) seperated.", parameters, options);
+            // Await the result
+            var result = await dialog.Result;
+            if (!result!.Canceled)
             {
-                var permissionValue = result.Data?.ToString();
-                if (permissionValue == "ALL")
+                if (result.Data != null)
                 {
-                    McList.ForEach(item => item.IS_SELECTED = true);
+                    var permissionValue = result.Data?.ToString();
+                    if (permissionValue == "ALL")
+                    {
+                        McList.ForEach(item => item.IS_SELECTED = true);
+                    }
+                    else
+                    {
+                        var selectedMcIds = new HashSet<string>(permissionValue!.Split(','));
+                        McList.ForEach(item => item.IS_SELECTED = selectedMcIds.Contains(item.LIST_VALUE!));
+                    }
+                    SelectedMcList = McList.Where(d => d.IS_SELECTED).ToHashSet();
+                    await Mc_Close();
+                    StateHasChanged();
                 }
-                else
-                {
-                    var selectedMcIds = new HashSet<string>(permissionValue!.Split(','));
-                    McList.ForEach(item => item.IS_SELECTED = selectedMcIds.Contains(item.LIST_VALUE!));
-                }
-                SelectedMcList = McList.Where(d => d.IS_SELECTED).ToHashSet();
-                await Mc_Close();
-                StateHasChanged();
             }
         }
-    }
-    private async void BulkBrandClick(MouseEventArgs args)
-    {
-        var parameters = new DialogParameters
-            {
-                { "Permissions", SelectedBrand },
-                { "Label", "Please enter brands comma(,) seperated." }
-            };
-
-        var options = new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true };
-        var dialog = await DialogService.ShowAsync<PermissionDialog>("Note – Please enter brands comma (,) separated.", parameters, options);
-        // Await the result
-        var result = await dialog.Result;
-        if (!result!.Canceled)
+        catch (Exception ex)
         {
-            if (result.Data != null)
+            Snackbar.Add($"User update failed: {ex.Message}", Severity.Error);
+        }
+    }
+    private async Task BulkBrandClick(MouseEventArgs args)   // was async void: an error ended the user's session
+    {
+        try
+        {
+            var parameters = new DialogParameters
+                {
+                    { "Permissions", SelectedBrand },
+                    { "Label", "Please enter brands comma(,) seperated." }
+                };
+
+            var options = new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true };
+            var dialog = await DialogService.ShowAsync<PermissionDialog>("Note – Please enter brands comma (,) separated.", parameters, options);
+            // Await the result
+            var result = await dialog.Result;
+            if (!result!.Canceled)
             {
-                var permissionValue = result.Data?.ToString();
-                if (permissionValue == "ALL")
+                if (result.Data != null)
                 {
-                    BrandList.ForEach(item => item.IS_SELECTED = true);
+                    var permissionValue = result.Data?.ToString();
+                    if (permissionValue == "ALL")
+                    {
+                        BrandList.ForEach(item => item.IS_SELECTED = true);
+                    }
+                    else
+                    {
+                        var selectedBrandIds = new HashSet<string>(permissionValue!.Split(','));
+                        BrandList.ForEach(item => item.IS_SELECTED = selectedBrandIds.Contains(item.LIST_VALUE!));
+                    }
+                    SelectedBrandList = BrandList.Where(d => d.IS_SELECTED).ToHashSet();
+                    Brand_Close();
+                    StateHasChanged();
                 }
-                else
-                {
-                    var selectedBrandIds = new HashSet<string>(permissionValue!.Split(','));
-                    BrandList.ForEach(item => item.IS_SELECTED = selectedBrandIds.Contains(item.LIST_VALUE!));
-                }
-                SelectedBrandList = BrandList.Where(d => d.IS_SELECTED).ToHashSet();
-                Brand_Close();
-                StateHasChanged();
             }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"User update failed: {ex.Message}", Severity.Error);
         }
     }
 

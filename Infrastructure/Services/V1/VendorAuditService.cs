@@ -117,7 +117,7 @@ namespace Infrastructure.Services.V1
             parameters.Add("@PAGE_SIZE", req.PAGE_SIZE, DbType.Int32);
 
             var Out = await _dapperHelper.ExecuteStoredProcedureListAsync<FactoryAuditRequestDto>("SP_FACTORY_AUDIT_REQUEST_GETLIST", parameters);
-            Res.ITEMS = (List<FactoryAuditRequestDto>)Out;
+            Res.ITEMS = (Out?.ToList() ?? new List<FactoryAuditRequestDto>());
             return Res;
         }
 

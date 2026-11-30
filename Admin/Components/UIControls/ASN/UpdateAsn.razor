@@ -382,10 +382,33 @@
     }
 
 
-    private async void Cancel()
+    private async Task Cancel()   // was async void: an error ended the user's session
+
+
     {
-        await _testReportUploader.RollbackNewFilesAsync();
-        MudDialog?.Cancel();
+
+
+        try
+
+
+        {
+            await _testReportUploader.RollbackNewFilesAsync();
+            MudDialog?.Cancel();
+        }
+
+
+        catch (Exception ex)
+
+
+        {
+
+
+            Snackbar.Add($"Closing failed: {ex.Message}", Severity.Error);
+
+
+        }
+
+
     }
 
 

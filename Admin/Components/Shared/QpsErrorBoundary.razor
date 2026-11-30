@@ -1,0 +1,63 @@
+@inherits ErrorBoundary
+@implements IDisposable
+@inject ILogger<QpsErrorBoundary> Logger
+@inject NavigationManager Nav
+@*
+    Catches an exception that a page or dialog did not handle itself (in rendering, a lifecycle method or an
+    event handler), logs it, and shows a message instead of ending the user's whole session
+    (Blazor's "An unhandled error has occurred" bar). Resets itself when the user goes to another page.
+      Pages:   <QpsErrorBoundary>@Body</QpsErrorBoundary>
+      Dialogs: <QpsErrorBoundary ForDialogs="true"><MudDialogProvider /></QpsErrorBoundary>
+*@
+@if (CurrentException is null)
+{
+    @ChildContent
+}
+else if (ForDialogs)
+{
+    <div style="position:fixed; top:80px; left:50%; transform:translateX(-50%); z-index:2000; max-width:560px; width:calc(100% - 32px);">
+        <MudAlert Severity="Severity.Error" Variant="Variant.Filled" ShowCloseIcon="true" CloseIconClicked="Recover">
+            The window was closed because something went wrong (reference @_reference). Please try again.
+        </MudAlert>
+    </div>
+}
+else
+{
+    <MudPaper Class="pa-6 ma-4" Elevation="3">
+        <MudStack AlignItems="AlignItems.Center" Spacing="4">
+            <MudIcon Icon="@Icons.Material.Filled.ErrorOutline" Color="Color.Error" Size="Size.Large" />
+            <MudText Typo="Typo.h6" Color="Color.Error">Something went wrong</MudText>
+            <MudText Typo="Typo.body2" Color="Color.Secondary">The page could not be shown. Reference: @_reference</MudText>
+            <MudStack Row="true" Spacing="2">
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="Recover">Try again</MudButton>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="@(() => Nav.NavigateTo(Nav.Uri, forceLoad: true))">Reload page</MudButton>
+            </MudStack>
+        </MudStack>
+    </MudPaper>
+}
+
+@code {
+    /// <summary>Wraps the dialog provider: shows a closable alert instead of a page panel.</summary>
+    [Parameter] public bool ForDialogs { get; set; }
+
+    private string _reference = "";
+
+    protected override Task OnErrorAsync(Exception exception)
+    {
+        _reference = DateTime.Now.ToString("HHmmss") + "-" + Random.Shared.Next(1000, 9999);
+        Logger.LogError(exception, "Unhandled error in the portal ({Area}) on {Uri}, reference {Reference}",
+            ForDialogs ? "dialog" : "page", Nav.Uri, _reference);
+        return Task.CompletedTask;
+    }
+
+    protected override void OnInitialized() => Nav.LocationChanged += OnLocationChanged;
+
+    // a new page starts without the previous page's error
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        if (CurrentException is not null)
+            _ = InvokeAsync(Recover);
+    }
+
+    public void Dispose() => Nav.LocationChanged -= OnLocationChanged;
+}

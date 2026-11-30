@@ -146,57 +146,64 @@
 
 
     //Get_Roles_List
-    private async void Save()
+    private async Task Save()   // was async void: an error ended the user's session
     {
-
-        if (string.IsNullOrEmpty(PO.VendorCode))
+        try
         {
-            await ShowErrorDialog("Validation", "Vendor Code & Vendor Name are required.");
-            return;
-        }
-        if (PO.Details.Count == 0)
-        {
-            await ShowErrorDialog("Validation", "At least one line item is required.");
-            return;
-        }
 
-
-
-        bool? dres = await DialogService.ShowMessageBox("Confirmation", "Do you want to update offered Quantity?", yesText: "  Yes!  ", cancelText: "   No   ");
-        if (dres == null)
-        {
-            return;
-        }
-        else
-        {
-            await form.Validate();
-
-            if (form.IsValid)
+            if (string.IsNullOrEmpty(PO.VendorCode))
             {
-                PO.CreatedBy = _CurrentUser.UserId;// Set the CREATED BY
-                UpdateDOIRequest reqObj = new UpdateDOIRequest()
-                {
-                    InspId = PO.InspId,
-                    CreatedBy = _CurrentUser.UserId,
-                    OfferedQty = PO.OfferedQty
-
-                };
-
-                var res1 = await ApiMasterService.CallingAPI<GenRes, UpdateDOIRequest>(AllApiNames.UPDATE_OFFEREDQTY!, reqObj);
-                if (res1.responseCode.Equals(0))
-                {
-                    Snackbar.Add("Offered Quantity updated successfully.", Severity.Success);
-                    MudDialog?.Close();
-                }
-                else
-                {
-                    await ShowErrorDialog("Error!", res1.responseMessage!);
-                }
-
-
+                await ShowErrorDialog("Validation", "Vendor Code & Vendor Name are required.");
+                return;
             }
-        }
+            if (PO.Details.Count == 0)
+            {
+                await ShowErrorDialog("Validation", "At least one line item is required.");
+                return;
+            }
 
+
+
+            bool? dres = await DialogService.ShowMessageBox("Confirmation", "Do you want to update offered Quantity?", yesText: "  Yes!  ", cancelText: "   No   ");
+            if (dres == null)
+            {
+                return;
+            }
+            else
+            {
+                await form.Validate();
+
+                if (form.IsValid)
+                {
+                    PO.CreatedBy = _CurrentUser.UserId;// Set the CREATED BY
+                    UpdateDOIRequest reqObj = new UpdateDOIRequest()
+                    {
+                        InspId = PO.InspId,
+                        CreatedBy = _CurrentUser.UserId,
+                        OfferedQty = PO.OfferedQty
+
+                    };
+
+                    var res1 = await ApiMasterService.CallingAPI<GenRes, UpdateDOIRequest>(AllApiNames.UPDATE_OFFEREDQTY!, reqObj);
+                    if (res1.responseCode.Equals(0))
+                    {
+                        Snackbar.Add("Offered Quantity updated successfully.", Severity.Success);
+                        MudDialog?.Close();
+                    }
+                    else
+                    {
+                        await ShowErrorDialog("Error!", res1.responseMessage!);
+                    }
+
+
+                }
+            }
+
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Changing the offered quantity failed: {ex.Message}", Severity.Error);
+        }
     }
 
     private void CloseDialog()

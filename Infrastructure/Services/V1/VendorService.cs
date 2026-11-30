@@ -77,7 +77,7 @@ namespace Infrastructure.Services.V1
                 Cmd = "Get_All_VENDORS"
             };
             var Out = await _dapperHelper.ExecuteStoredProcedureListAsync<VendorModel>("PRO_PO_VENDOR_MASTER", parameters);
-            Res.VendorsList = (List<VendorModel>)Out;
+            Res.VendorsList = (Out?.ToList() ?? new List<VendorModel>());
             return Res;
         }
 
@@ -89,7 +89,7 @@ namespace Infrastructure.Services.V1
             parameters.Add("@StrField", req.StrField, DbType.String);
             parameters.Add("@Cmd", req.Cmd, DbType.String);//Get_VENDORS_ADDRESS
             var OutSet = await _dapperHelper.ExecuteStoredProcedureListAsync<VendorAddressModel>("PRO_PO_VENDOR_MASTER", parameters);
-            Res.AddressList = OutSet.Count() > 0 ? (List<VendorAddressModel>)OutSet : new List<VendorAddressModel>();
+            Res.AddressList = OutSet?.ToList() ?? new List<VendorAddressModel>();
 
             return Res;
         }
@@ -248,7 +248,7 @@ namespace Infrastructure.Services.V1
                     Cmd = req.Cmd!
                 };
                 var Out = await _dapperHelper.ExecuteStoredProcedureListAsync<MasterData>("PRO_MASTER_LOOKUPS", parameters);
-                Res.masterDataList = (List<MasterData>)Out;
+                Res.masterDataList = (Out?.ToList() ?? new List<MasterData>());
 
             }
             catch (Exception ex)
@@ -564,7 +564,7 @@ namespace Infrastructure.Services.V1
             parameters.Add("@INSP_IDS", defectTable.AsTableValuedParameter("dbo.IdList"), dbType: DbType.Object, direction: ParameterDirection.Input);
 
             var Out = await _dapperHelper.ExecuteStoredProcedureListAsync<INSPECTIONLISTMODEL>("SP_GET_INSPECTIONS_BY_IDS", parameters);
-            Res.ListofInspections = (List<INSPECTIONLISTMODEL>)Out;
+            Res.ListofInspections = (Out?.ToList() ?? new List<INSPECTIONLISTMODEL>());
             return Res;
         }
 
@@ -877,7 +877,7 @@ namespace Infrastructure.Services.V1
             parameters.Add("@ACTION", Obj.Cmd);
             parameters.Add("@EMP_CODE", Obj.StrField);
             var Out = await _dapperHelper.ExecuteStoredProcedureListAsync<MASTER_HIERARCHY_MODEL>("SP_MASTER_HIERARCHY_CRUD", parameters);
-            Res.HierarchyList = (List<MASTER_HIERARCHY_MODEL>)Out;
+            Res.HierarchyList = (Out?.ToList() ?? new List<MASTER_HIERARCHY_MODEL>());
             return Res;
         }
 
@@ -919,7 +919,7 @@ namespace Infrastructure.Services.V1
             var parameters = new DynamicParameters();
             parameters.Add("@ACTION", Obj.Cmd);
             var Out = await _dapperHelper.ExecuteStoredProcedureListAsync<EmailManagement>("SP_EMAIL_LIST_CRUD", parameters);
-            Res.EmailsList = (List<EmailManagement>)Out;
+            Res.EmailsList = (Out?.ToList() ?? new List<EmailManagement>());
             return Res;
         }
         public async Task<GenRes> AddUpdateEmailMgt(EmailManagementDto Obj)
@@ -956,7 +956,7 @@ namespace Infrastructure.Services.V1
             var parameters = new DynamicParameters();
             parameters.Add("@ACTION", Obj.Cmd);
             var Out = await _dapperHelper.ExecuteStoredProcedureListAsync<MasterColorCode>("SP_MASTER_COLOR_CODE_CRUD", parameters);
-            Res.ColorCodeList = (List<MasterColorCode>)Out;
+            Res.ColorCodeList = (Out?.ToList() ?? new List<MasterColorCode>());
             return Res;
         }
         public async Task<GenRes> AddUpdateColorCode(MasterColorCodeDto Obj)
@@ -1028,7 +1028,7 @@ namespace Infrastructure.Services.V1
             //Output parameters
             parameters.Add("@TotalCount", dbType: DbType.Int32, direction: ParameterDirection.Output);
             var (Out, totalCount) = await _dapperHelper.ExecuteStoredProcedureListDPAsync<INSPECTION_REQUEST_LIST_MODEL>("SP_SEARCH_INSPECTIONS", parameters);
-            Res.InspectionList = (List<INSPECTION_REQUEST_LIST_MODEL>)Out;
+            Res.InspectionList = (Out?.ToList() ?? new List<INSPECTION_REQUEST_LIST_MODEL>());
             Res.TotalRows = totalCount;
 
             return Res;
@@ -1036,7 +1036,10 @@ namespace Infrastructure.Services.V1
 
         public async Task<byte[]> RecPenOngInspectionsExportToExcel(InspectionSearchFilterMultiSelection req)
         {
-            string LISTTYPE = req.RequestType.Split('|')[1].Trim();
+            // expected "REPORT | <list type>"
+            var typeParts = (req.RequestType ?? "").Split('|');
+            if (typeParts.Length < 2) throw new ArgumentException("RequestType must be \"REPORT | <list type>\".");
+            string LISTTYPE = typeParts[1].Trim();
 
             using var workbook = new XLWorkbook();
             var worksheet = workbook.Worksheets.Add("All_Inspections");
