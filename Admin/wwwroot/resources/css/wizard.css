@@ -709,12 +709,9 @@ body {
     font-size: 13px;
 }
 
-    .audit-tbl th {
-        background: var(--primary);
-        color: #fff;
+    .audit-tbl th {   /* colours and font: the central table-header style in css/qps-pages.css */
         padding: 10px 12px;
         text-align: left;
-        font-size: 12px;
     }
 
     .audit-tbl td {

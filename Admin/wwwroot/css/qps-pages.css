@@ -46,17 +46,42 @@
     gap: 12px;
 }
 
-.qps-page .mud-table-head .mud-table-cell,
-.mud-dialog .mud-table-head .mud-table-cell {
-    background: #fff !important;
-    color: var(--qps-muted) !important;
-    font-size: 11.5px !important;
-    font-weight: 700 !important;
-    letter-spacing: .06em;
-    text-transform: uppercase;
-    line-height: 1.35;
-    border-bottom: 1px solid var(--qps-line);
-    vertical-align: bottom;
+/* ---------- table headers: ONE style for every table in the portal ----------
+   MudTable, MudSimpleTable, plain HTML tables, the audit wizard tables, dashboard tables, and tables in dialogs.
+   Change the look here (and only here) with the three variables. Pages must not style table headers themselves. */
+:root {
+    --qps-th-bg: #f1ecf5;       /* soft band, a tint of the brand pink and blue */
+    --qps-th-fg: #3b3443;       /* dark text: readable, quieter than the row text's black */
+    --qps-th-line: #d8cde0;     /* firm line under the header */
+}
+
+@media screen {
+    .mud-table-head .mud-table-cell,
+    .mud-simple-table thead th,
+    .qps-page table thead th,
+    .mud-dialog table thead th,
+    .qps-table thead th,
+    .audit-tbl th {
+        background: var(--qps-th-bg) !important;
+        color: var(--qps-th-fg) !important;
+        font-size: 12px !important;
+        font-weight: 700 !important;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+        line-height: 1.3;
+        padding-top: 11px !important;
+        padding-bottom: 11px !important;
+        border-bottom: 2px solid var(--qps-th-line) !important;
+        vertical-align: middle;
+        white-space: normal;
+        box-shadow: none;
+    }
+
+        /* sort arrows and header icons follow the header colour */
+        .mud-table-head .mud-table-cell .mud-table-sort-label,
+        .mud-table-head .mud-table-cell .mud-icon-root {
+            color: inherit !important;
+        }
 }
 
 .qps-page .mud-table-body .mud-table-cell,
