@@ -6,7 +6,7 @@ repository commit `5504c9e`), up to the current `Database/qps.sql`.
 | File | What it does |
 |---|---|
 | `01-update.sql` | The update, in 6 steps, each ending with a check |
-| `02-rollback.sql` | Puts the 28 changed routines back exactly as they are in the export |
+| `02-rollback.sql` | Puts 25 of the 28 changed routines back exactly as they are in the export (see Rollback) |
 
 ## What changes
 
@@ -41,7 +41,18 @@ On copies built from the export of 23-11-2026, with test data that includes comp
   columns.
 - **A step that fails:** run without stop-on-error (as in SSMS), the step reports `FAILED` with the routine's name and
   no later step runs. After the cause was fixed, the same script completed.
+- **A check that itself crashes:** the next step refuses to start and nothing after it runs. Each step records its
+  success in the session (`SESSION_CONTEXT`), and the next step checks for it.
+- **A database without `dbo.ProcParaTest`:** the update and the rollback both complete. The table is a debug leftover
+  that nothing needs.
 - **Wrong database** (for example `master`): stops at step 0 without changing anything.
+
+## If you ran the first version of this script (before 01-12-2026, 10:30)
+
+On a database without `dbo.ProcParaTest`, the first version stopped in step 2 with
+`Msg 208 ... Invalid object name 'dbo.ProcParaTest'`. That error came from the step's *check*, not from the update. In
+SSMS the script then went on: steps 3 to 5 ran, and the update itself was applied. Run the current `01-update.sql`
+once more. It must end with `UPDATE COMPLETE`. Running it again is safe.
 
 ## Running it
 
@@ -68,7 +79,14 @@ On copies built from the export of 23-11-2026, with test data that includes comp
 sqlcmd -S <server> -d VMM_QPS -E -b -f 65001 -i 02-rollback.sql -o rollback.log
 ```
 
-This restores the 28 routines as they were. The 4 columns and their values stay; the old routines ignore them. A
-commented block at the end of the file drops them if you really need to. The deleted token rows are not restored.
-Note that the restored password-reset procedures log token hashes again. Use it together with the previous portal and
-API build. If you need the database exactly as before, including data, restore the backup from step 2 instead.
+This restores 25 routines as they were in the export. Three things are kept on purpose:
+
+- **The 4 columns and their values:** the old routines ignore them. A commented block at the end of the file drops
+  them if you really need to.
+- **The deleted token rows:** they were a security leak.
+- **The 3 password-reset procedures** (`auth.PRO_PASSWORD_RESET_TOKEN_ISSUE`, `_FIND`, `_REDEEM`): the exported
+  versions write token hashes to `dbo.ProcParaTest` and fail where that table does not exist. The updated versions only
+  stopped that logging, and the previous portal works with them.
+
+Use the rollback together with the previous portal and API build. If you need the database exactly as before,
+including data, restore the backup from step 2 instead.

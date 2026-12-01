@@ -1,20 +1,22 @@
 ﻿/*
     QPS database update - 02-rollback.sql                                       (generated 2026-12-01)
 
-    Puts the 28 routines changed by 01-update.sql back exactly as they are in the export of 23-11-2026.
+    Puts 25 of the 28 routines changed by 01-update.sql back exactly as they are in the export of 23-11-2026.
     Use it only if the update has to be withdrawn, together with the previous portal / API build.
 
     NOT undone (on purpose):
       - the 4 snapshot columns on dbo.INSPECTIONS and their values: harmless for the old routines, and dropping
         them would lose the frozen report values. To drop them anyway, see the commented block at the end.
       - the deleted ProcParaTest token rows (they were a security leak).
-    Note: the restored password-reset procedures log token hashes to dbo.ProcParaTest again.
+      - the 3 password-reset procedures (auth.PRO_PASSWORD_RESET_TOKEN_ISSUE / _FIND / _REDEEM) stay as updated: the
+        exported versions write token hashes to dbo.ProcParaTest and fail where that table does not exist. The updated
+        versions only stopped that logging, and the previous portal works with them.
 
         sqlcmd -S <server> -d VMM_QPS -E -b -f 65001 -i 02-rollback.sql -o rollback.log
 */
 SET NOCOUNT ON;
 GO
-PRINT N'=== ROLLBACK: restoring 28 routines to the export of 23-11-2026';
+PRINT N'=== ROLLBACK: restoring 25 routines to the export of 23-11-2026';
 DECLARE @db SYSNAME = DB_NAME();
 IF OBJECT_ID(N'dbo.INSPECTIONS', N'U') IS NULL OR SCHEMA_ID(N'auth') IS NULL OR SCHEMA_ID(N'asn') IS NULL
 BEGIN
@@ -567,100 +569,6 @@ BEGIN
         IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
         THROW;
     END CATCH
-END
-GO
-
-SET ANSI_NULLS ON
-GO
-SET QUOTED_IDENTIFIER ON
-GO
-CREATE OR ALTER PROCEDURE [auth].[PRO_PASSWORD_RESET_TOKEN_FIND]
-    @TOKEN_HASH  VARCHAR(128),        -- same type as in PRO_PASSWORD_RESET_TOKEN_ISSUE
-    @NOW_UTC     DATETIMEOFFSET
-AS
-BEGIN
-    SET NOCOUNT ON;
-	insert into ProcParaTest values('AccountType: Token : '+@TOKEN_HASH +' | InsertedAt: '+ Convert(varchar, GETDATE(),9));
-    SELECT TOP (1)
-           t.UserId      AS USER_CODE,
-           t.AccountType AS ACCOUNT_TYPE
-      FROM auth.PasswordResetToken AS t
-     WHERE t.TokenHash  = @TOKEN_HASH
-       AND t.ExpiresUtc > @NOW_UTC;
-END
-GO
-
-SET ANSI_NULLS ON
-GO
-SET QUOTED_IDENTIFIER ON
-GO
-CREATE OR ALTER PROCEDURE [auth].[PRO_PASSWORD_RESET_TOKEN_ISSUE]
-    @ACCOUNT_TYPE  VARCHAR(20),
-    @USER_CODE     VARCHAR(10),
-    @TOKEN_HASH    VARCHAR(128),        -- match your column: e.g. NVARCHAR(128) if you store hex/Base64
-    @EXPIRES_UTC   DATETIMEOFFSET,
-    @NOW_UTC       DATETIMEOFFSET
-AS
-BEGIN
-    SET NOCOUNT ON;
-    SET XACT_ABORT ON;
-
-    BEGIN TRY
-        BEGIN TRANSACTION;
-		insert into ProcParaTest values('AccountType: '+@ACCOUNT_TYPE +' | UserCode: '+@USER_CODE+' | Token : '+@TOKEN_HASH +' | InsertedAt: '+ Convert(varchar, GETDATE(),9));
-        -- Only one live token per user: issuing a new one invalidates the previous link.
-        -- UPDLOCK + HOLDLOCK keeps two simultaneous "forgot password" clicks from
-        -- both inserting and leaving two valid links.
-        DELETE t
-          FROM auth.PasswordResetToken AS t WITH (UPDLOCK, HOLDLOCK)
-         WHERE t.UserId      = @USER_CODE
-           AND t.AccountType = @ACCOUNT_TYPE;
-
-        INSERT INTO auth.PasswordResetToken (TokenHash, UserId, AccountType, ExpiresUtc, CreatedUtc)
-        VALUES (@TOKEN_HASH, @USER_CODE, @ACCOUNT_TYPE, @EXPIRES_UTC, @NOW_UTC);
-
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        THROW;
-    END CATCH
-
-    -- Housekeeping outside the transaction: expired tokens of ALL users.
-    -- Kept separate so it never holds locks on other users' rows during the issue.
-    DELETE FROM auth.PasswordResetToken
-     WHERE ExpiresUtc <= @NOW_UTC;
-END
-GO
-
-SET ANSI_NULLS ON
-GO
-SET QUOTED_IDENTIFIER ON
-GO
-CREATE OR ALTER PROCEDURE [auth].[PRO_PASSWORD_RESET_TOKEN_REDEEM]
-    @TOKEN_HASH  VARCHAR(128),        -- same type as ISSUE / FIND
-    @NOW_UTC     DATETIMEOFFSET
-AS
-BEGIN
-    SET NOCOUNT ON;
-
-    DECLARE @Deleted TABLE
-    (
-        USER_CODE     VARCHAR(10),
-        ACCOUNT_TYPE  VARCHAR(20),
-        EXPIRES_UTC   DATETIMEOFFSET
-    );
-	insert into ProcParaTest values('Redeem : Token : '+@TOKEN_HASH +' | InsertedAt: '+ Convert(varchar, GETDATE(),9));
-    -- Atomic: two requests racing with the same link can't both get a row back.
-    -- Expired tokens are deleted too, but return no user.
-    DELETE FROM auth.PasswordResetToken
-    OUTPUT deleted.UserId, deleted.AccountType, deleted.ExpiresUtc
-      INTO @Deleted (USER_CODE, ACCOUNT_TYPE, EXPIRES_UTC)
-     WHERE TokenHash = @TOKEN_HASH;
-
-    SELECT TOP (1) USER_CODE, ACCOUNT_TYPE
-      FROM @Deleted
-     WHERE EXPIRES_UTC > @NOW_UTC;
 END
 GO
 
@@ -4153,9 +4061,6 @@ SELECT @missing += v.name + N' '
     (N'auth.PRO_LOGIN_LOOKUP', 0xF3B5A14DB26A38A6280ADF55F8DA6E63BCBA769788D71F6B3609FD25E73A35B2),
     (N'auth.PRO_LOGIN_RECORD_FAILED_COUNT', 0x0ECF5015741AD5B7C2FB05B367339CC638DB2A7E2ADB56B77EC160B2A051657A),
     (N'auth.PRO_LOGIN_SET_PASSWORD', 0xB180081EA7AB6EC52C326C42D084091B1BE57A14C9F4AF59D0891872D2D8CE61),
-    (N'auth.PRO_PASSWORD_RESET_TOKEN_FIND', 0xFA3AC9278557559DC6DB75DC6916A43632FC367CE576CE1FB0944742ED9BEEF1),
-    (N'auth.PRO_PASSWORD_RESET_TOKEN_ISSUE', 0x11470E4F294A90DB7E1EA15A9DFCA71A0EDE004F6B195A7466569FBD97D1FAA2),
-    (N'auth.PRO_PASSWORD_RESET_TOKEN_REDEEM', 0x6103976F60D48C7572D84EC9E2326EE8C7449321A7512F558C3F6DB15607D5D1),
     (N'dbo.GetCurrentWeek', 0x3DF77CDCE2C3427E029D066CD85F9282DE98AA4F0EC81A6AC81375CB0F696C9C),
     (N'dbo.PRO_GET_BSR_FILTER_VALUES', 0xED213C3946210CA21C94A2B0BDAE6965BFD94FB7BB78BADD2C3AECA9D3AC9B36),
     (N'dbo.PRO_INSERT_NEW_VENDOR_ADDRESS', 0x6A66C4554F42837591F8A652EB75546217D2A8F847858C3C54D967E129C70404),
@@ -4183,7 +4088,10 @@ BEGIN
     SET NOEXEC ON;
 END
 ELSE
-    PRINT N'ROLLBACK done (28 routines checked).';
+BEGIN
+    PRINT N'ROLLBACK done (25 routines checked).';
+    EXEC sys.sp_set_session_context @key = N'qps_update_step', @value = -1;
+END
 GO
 SET NOEXEC OFF;
 GO

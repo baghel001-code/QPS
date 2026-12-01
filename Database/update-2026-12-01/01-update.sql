@@ -31,6 +31,8 @@
 SET NOCOUNT ON;
 SET XACT_ABORT ON;
 GO
+EXEC sys.sp_set_session_context @key = N'qps_update_step', @value = -1;   -- a new run starts from step 0
+GO
 PRINT N'';
 PRINT N'=== STEP 0 of 5: pre-checks';
 PRINT CONCAT(N'    started ', CONVERT(VARCHAR(19), SYSDATETIME(), 120));
@@ -49,9 +51,15 @@ BEGIN
     IF COL_LENGTH(N'dbo.INSPECTIONS', N'PO_TOTAL_QTY_AT_COMPLETION') IS NOT NULL
         PRINT N'    note: the snapshot columns already exist - this update was (partly) run before; running it again is safe.';
     PRINT N'STEP 0 done.';
+    EXEC sys.sp_set_session_context @key = N'qps_update_step', @value = 0;
 END
 GO
 
+IF ISNULL(CAST(SESSION_CONTEXT(N'qps_update_step') AS INT), -1) <> 0
+BEGIN
+    RAISERROR(N'STEP 1 not started: STEP 0 did not finish (see the error above). Nothing from here on runs. Fix the cause and run the whole script again.', 16, 1);
+    SET NOEXEC ON;
+END
 PRINT N'';
 PRINT N'=== STEP 1 of 5: Sign-in: failed sign-in / lockout of a user without a security row no longer fails';
 PRINT CONCAT(N'    started ', CONVERT(VARCHAR(19), SYSDATETIME(), 120));
@@ -169,9 +177,17 @@ BEGIN
     SET NOEXEC ON;
 END
 ELSE
+BEGIN
     PRINT N'STEP 1 done (2 routines checked).';
+    EXEC sys.sp_set_session_context @key = N'qps_update_step', @value = 1;
+END
 GO
 
+IF ISNULL(CAST(SESSION_CONTEXT(N'qps_update_step') AS INT), -1) <> 1
+BEGIN
+    RAISERROR(N'STEP 2 not started: STEP 1 did not finish (see the error above). Nothing from here on runs. Fix the cause and run the whole script again.', 16, 1);
+    SET NOEXEC ON;
+END
 PRINT N'';
 PRINT N'=== STEP 2 of 5: Security: password-reset procedures stop logging token hashes; logged rows deleted';
 PRINT CONCAT(N'    started ', CONVERT(VARCHAR(19), SYSDATETIME(), 120));
@@ -292,18 +308,29 @@ SELECT @missing += v.name + N' '
     (N'auth.PRO_PASSWORD_RESET_TOKEN_REDEEM', 0x58F16AB980801925A64FD3149460CAD2228FDE37D8C5F8F30C983930DA864B41)
   ) v(name, expected)
  WHERE OBJECT_ID(v.name) IS NULL OR ISNULL(HASHBYTES('SHA2_256', REPLACE(REPLACE(REPLACE(REPLACE(OBJECT_DEFINITION(OBJECT_ID(v.name)), CHAR(13), ''), CHAR(10), ''), CHAR(9), ''), ' ', '')), 0x00) <> v.expected;
-IF OBJECT_ID(N'dbo.ProcParaTest', N'U') IS NOT NULL
-   AND EXISTS (SELECT 1 FROM dbo.ProcParaTest WHERE ColumnValues LIKE N'%Token :%')
-    SET @missing += N'dbo.ProcParaTest still has token rows ';
+IF OBJECT_ID(N'dbo.ProcParaTest', N'U') IS NOT NULL   -- the table is optional: some databases do not have it
+BEGIN
+    DECLARE @tokenRows INT = 0;   -- dynamic SQL: naming a missing table directly fails the whole batch
+    EXEC sys.sp_executesql N'SELECT @n = COUNT(*) FROM dbo.ProcParaTest WHERE ColumnValues LIKE N''%Token :%''', N'@n INT OUTPUT', @n = @tokenRows OUTPUT;
+    IF @tokenRows > 0 SET @missing += N'dbo.ProcParaTest still has token rows ';
+END
 IF @missing <> N''
 BEGIN
     RAISERROR(N'STEP 2 FAILED. Not as expected: %s. Nothing after this point runs. Fix the error shown above and run the whole script again (it is safe to re-run).', 16, 1, @missing);
     SET NOEXEC ON;
 END
 ELSE
+BEGIN
     PRINT N'STEP 2 done (3 routines checked).';
+    EXEC sys.sp_set_session_context @key = N'qps_update_step', @value = 2;
+END
 GO
 
+IF ISNULL(CAST(SESSION_CONTEXT(N'qps_update_step') AS INT), -1) <> 2
+BEGIN
+    RAISERROR(N'STEP 3 not started: STEP 2 did not finish (see the error above). Nothing from here on runs. Fix the cause and run the whole script again.', 16, 1);
+    SET NOEXEC ON;
+END
 PRINT N'';
 PRINT N'=== STEP 3 of 5: PO sync: per-PO lock, PO line sync, report snapshot columns (+ back-fill), QA Admin-only reset';
 PRINT CONCAT(N'    started ', CONVERT(VARCHAR(19), SYSDATETIME(), 120));
@@ -1819,9 +1846,13 @@ SELECT @missing += v.name + N' '
 IF COL_LENGTH(N'dbo.INSPECTIONS', N'PO_TOTAL_QTY_AT_COMPLETION') IS NULL OR COL_LENGTH(N'dbo.INSPECTIONS', N'PO_FABRIC_AT_COMPLETION') IS NULL
    OR COL_LENGTH(N'dbo.INSPECTIONS', N'PO_COLOR_AT_COMPLETION') IS NULL OR COL_LENGTH(N'dbo.INSPECTIONS', N'PO_MRP_AT_COMPLETION') IS NULL
     SET @missing += N'dbo.INSPECTIONS snapshot columns ';
-ELSE IF EXISTS (SELECT 1 FROM dbo.INSPECTIONS I JOIN dbo.INSPECTION_REQUESTS R ON R.INSP_ID = I.INSPECTION_ID
-                 JOIN dbo.POHEADER P ON P.POID = R.POID WHERE I.IS_COMPLETE = 1 AND I.PO_TOTAL_QTY_AT_COMPLETION IS NULL)
-    SET @missing += N'snapshot back-fill of completed reports ';
+ELSE
+BEGIN
+    DECLARE @notFilled INT = 0;   -- dynamic SQL: the column is new, naming it directly would fail the batch if it were missing
+    EXEC sys.sp_executesql N'SELECT @n = COUNT(*) FROM dbo.INSPECTIONS I JOIN dbo.INSPECTION_REQUESTS R ON R.INSP_ID = I.INSPECTION_ID
+        JOIN dbo.POHEADER P ON P.POID = R.POID WHERE I.IS_COMPLETE = 1 AND I.PO_TOTAL_QTY_AT_COMPLETION IS NULL', N'@n INT OUTPUT', @n = @notFilled OUTPUT;
+    IF @notFilled > 0 SET @missing += N'snapshot back-fill of completed reports ';
+END
 IF OBJECTPROPERTY(OBJECT_ID(N'dbo.TRG_INSPECTION_AUDIT_TRAIL'), N'ExecIsTriggerDisabled') = 1
     SET @missing += N'dbo.TRG_INSPECTION_AUDIT_TRAIL is disabled ';
 IF @missing <> N''
@@ -1830,9 +1861,17 @@ BEGIN
     SET NOEXEC ON;
 END
 ELSE
+BEGIN
     PRINT N'STEP 3 done (4 routines checked).';
+    EXEC sys.sp_set_session_context @key = N'qps_update_step', @value = 3;
+END
 GO
 
+IF ISNULL(CAST(SESSION_CONTEXT(N'qps_update_step') AS INT), -1) <> 3
+BEGIN
+    RAISERROR(N'STEP 4 not started: STEP 3 did not finish (see the error above). Nothing from here on runs. Fix the cause and run the whole script again.', 16, 1);
+    SET NOEXEC ON;
+END
 PRINT N'';
 PRINT N'=== STEP 4 of 5: Bug fixes from the full review: 25 routines (23 procedures, 1 function, 1 trigger)';
 PRINT CONCAT(N'    started ', CONVERT(VARCHAR(19), SYSDATETIME(), 120));
@@ -5356,9 +5395,17 @@ BEGIN
     SET NOEXEC ON;
 END
 ELSE
+BEGIN
     PRINT N'STEP 4 done (25 routines checked).';
+    EXEC sys.sp_set_session_context @key = N'qps_update_step', @value = 4;
+END
 GO
 
+IF ISNULL(CAST(SESSION_CONTEXT(N'qps_update_step') AS INT), -1) <> 4
+BEGIN
+    RAISERROR(N'STEP 5 not started: STEP 4 did not finish (see the error above). Nothing from here on runs. Fix the cause and run the whole script again.', 16, 1);
+    SET NOEXEC ON;
+END
 PRINT N'';
 PRINT N'=== STEP 5 of 5: final verification (all 28 routines, columns and data)';
 PRINT CONCAT(N'    started ', CONVERT(VARCHAR(19), SYSDATETIME(), 120));
@@ -5407,8 +5454,11 @@ BEGIN
     SET NOEXEC ON;
 END
 ELSE
+BEGIN
     PRINT N'STEP 5 done (28 routines checked).';
 IF @missing = N'' PRINT N'UPDATE COMPLETE: the database matches Database/qps.sql of 2026-12-01.';
+    EXEC sys.sp_set_session_context @key = N'qps_update_step', @value = 5;
+END
 GO
 SET NOEXEC OFF;
 GO
