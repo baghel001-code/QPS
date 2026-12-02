@@ -252,6 +252,7 @@ builder.Services.AddKeyedScoped<IGetAsn, LocalAsnSource>(InstanceOrigin.Local);
 builder.Services.AddScoped<GetAsnListResolver>();
 
 builder.Services.AddScoped<PODownloadService>();
+builder.Services.AddScoped<Admin.Components.Dashboard.DashboardDataService>();
 
 // calls to QPSApi are signed for the acting user (QPSApi's CallerGuardMiddleware checks them)
 Infrastructure.Services.V1.ApiCallerSigning.Configure(builder.Configuration);

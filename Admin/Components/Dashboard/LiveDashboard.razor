@@ -1,0 +1,63 @@
+﻿@using System.Security.Claims
+@using Application.Interfaces.V1.User
+@using Domain.Enums
+@using Microsoft.AspNetCore.Components.Authorization
+@using MudBlazor
+@inject ICurrentUserService CurrentUser
+@inject DashboardDataService Data
+@inject ILogger<LiveDashboard> Log
+
+@* The home dashboard of the signed-in user's role, with live data (LiveDashboards). *@
+@if (_definition is not null)
+{
+    <RoleDashboard Definition="_definition" />
+}
+else if (_failed is not null)
+{
+    <DashboardHeader Title="Dashboard" Prototype="false" />
+    <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined">@_failed</MudAlert>
+}
+else
+{
+    <div class="qps-dash-loading" aria-busy="true">
+        <DashboardHeader Title="Dashboard" Subtitle="Loading your figures…" Prototype="false" />
+        <div class="qps-kpis">
+            @for (var i = 0; i < 4; i++)
+            {
+                <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="104px" Style="border-radius:12px" />
+            }
+        </div>
+        <div class="qps-grid-2">
+            <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="280px" Style="border-radius:12px" />
+            <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="280px" Style="border-radius:12px" />
+        </div>
+    </div>
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+    [Parameter, EditorRequired] public string RoleKey { get; set; } = "";
+
+    private DashboardDefinition? _definition;
+    private string? _failed;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var principal = AuthState is null ? new ClaimsPrincipal() : (await AuthState).User;
+            var init = await CurrentUser.EnsureInitialized();
+            if (init.Status != CurrentUserStatus.Ok)
+            {
+                _failed = "Your session could not be read. Refresh the page or sign in again.";
+                return;
+            }
+            _definition = await LiveDashboards.Build(RoleKey, principal, CurrentUser, Data);
+        }
+        catch (Exception ex)
+        {
+            Log.LogError(ex, "Home dashboard for role {Role} failed", RoleKey);
+            _failed = "The dashboard could not be loaded. Use the menu on the left, or refresh the page to try again.";
+        }
+    }
+}

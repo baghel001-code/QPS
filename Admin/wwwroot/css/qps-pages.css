@@ -347,3 +347,16 @@
         background: linear-gradient(180deg, var(--qps-brand), var(--qps-blue));
         flex: none;
     }
+
+/* ---------- home dashboards (RoleDashboard) ---------- */
+.qps-table td.qps-table-empty {
+    padding: 28px 10px;
+    text-align: center;
+    color: var(--qps-muted);
+}
+
+.qps-dash-loading {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
